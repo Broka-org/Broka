@@ -2,7 +2,7 @@
 {{if .L.Layout}}{{$style:=index .Packages .L.Layout}}
 <link rel="stylesheet" href="{{.P}}/extension/{{.L.Layout}}/style.css?v={{.Epoch}}">
 {{if and .BlogSide (index $style.Bundle.Files "blog.css")}}<link rel="stylesheet" href="{{.P}}/extension/{{.L.Layout}}/blog.css?v={{.Epoch}}">{{end}}
-{{if index $style.Bundle.Files "theme.js"}}<script src="{{.P}}/extension/{{.L.Layout}}/theme.js?v={{.Epoch}}"></script>{{end}}{{end}}
+{{if and (not .SecureView) (index $style.Bundle.Files "theme.js")}}<script src="{{.P}}/extension/{{.L.Layout}}/theme.js?v={{.Epoch}}"></script>{{end}}{{end}}
 {{if not .SecureView}}{{range $id,$pack:=.Packages}}{{if eq $pack.Kind "plugin"}}
 {{if index $pack.Bundle.Files "plugin.css"}}<link rel="stylesheet" href="{{$.P}}/extension/{{$id}}/plugin.css?v={{$.Epoch}}">{{end}}
 {{if index $pack.Bundle.Files "plugin.js"}}<script defer src="{{$.P}}/extension/{{$id}}/plugin.js?v={{$.Epoch}}"></script>{{end}}
@@ -10,8 +10,9 @@
 
 {{define "extension-panel"}}{{$e:=.L}}
 <div class="stack extension-center">
+{{if index .Packages "season-studio"}}<a class="btn" href="{{.P}}/x/season-studio">{{T .L "تنظیم تقویم جلوه‌ها" "Configure seasonal effects"}}</a>{{end}}
 {{if .Saved}}<p role="status" class="panel box">{{T $e "تغییرات ذخیره شد." "Changes saved."}}</p>{{end}}
-<section class="panel box stack"><div class="heading"><h2>Broka Hub</h2>{{if .CatalogReady}}<a class="btn" href="{{.DeskURL}}&refresh=1">{{T $e "دریافت فهرست" "Check catalog"}}</a>{{end}}</div>
+<section class="panel box stack"><div class="heading"><h2>GitHub · Broka</h2>{{if .CatalogReady}}<a class="btn" href="{{.DeskURL}}&refresh=1">{{T $e "دریافت فهرست" "Check catalog"}}</a>{{end}}</div>
 {{if .RunningRelease}}<p>Broka · v{{.RunningRelease}}{{with .Release}} ← v{{.}}{{end}}</p><small>{{T $e "نسخهٔ سرویس را با نصب‌کنندهٔ محلی سرور به‌روزرسانی کنید." "Use the local server installer to update the service."}}</small>{{end}}<small>{{T $e "فقط بسته‌های دارای امضای معتبر نصب می‌شوند. حذف پخش‌کننده فایل‌های کاربران را پاک نمی‌کند." "Only verified packages can be installed. Removing the player keeps user files."}}</small>
 {{if not .CatalogReady}}<p>{{T $e "نشانی توزیع را در محیط سرور تنظیم کنید." "Configure the release source on the server."}} <code>BROKA_CATALOG</code></p>{{end}}
 {{if .Unverified}}<p role="alert">{{T $e "فهرست در دسترس نیست یا اعتبار آن تأیید نشد." "Catalog unavailable or verification failed."}}</p>{{end}}
@@ -33,4 +34,5 @@
 {{define "ext-player-listen"}}{{end}}
 {{define "ext-player-access"}}{{end}}
 {{define "ext-player-media-desk"}}{{end}}
-{{define "blog-privacy"}}{{$e:=.L}}<div class="stack extension-center"><form action="{{.P}}/privacy" method="post" class="panel box stack">{{template "csrf" .}}<h1>{{.Title}}</h1><small>{{.Sessions.count}} {{T $e "نشست فعال" "active sessions"}}</small><button class="btn alt" name="action" value="logout-others">{{T $e "خروج از سایر دستگاه‌ها" "Sign out other devices"}}</button><button class="btn" name="action" value="export">{{T $e "دریافت اطلاعات حساب و ۱۰۰ مقالهٔ آخر" "Export account and latest 100 articles"}}</button>{{if $.Features.player}}<a class="link" href="{{.P}}/sound">{{T $e "دسترسی رسانه‌ها" "Media visibility"}}</a>{{end}}</form></div>{{end}}
+{{define "blog-privacy"}}{{$e:=.L}}<div class="stack extension-center">
+{{if index .Packages "season-studio"}}<a class="btn" href="{{.P}}/x/season-studio">{{T .L "تنظیم تقویم جلوه‌ها" "Configure seasonal effects"}}</a>{{end}}<form action="{{.P}}/privacy" method="post" class="panel box stack">{{template "csrf" .}}<h1>{{.Title}}</h1><small>{{.Sessions.count}} {{T $e "نشست فعال" "active sessions"}}</small><button class="btn alt" name="action" value="logout-others">{{T $e "خروج از سایر دستگاه‌ها" "Sign out other devices"}}</button><button class="btn" name="action" value="export">{{T $e "دریافت اطلاعات حساب و ۱۰۰ مقالهٔ آخر" "Export account and latest 100 articles"}}</button>{{if $.Features.player}}<a class="link" href="{{.P}}/sound">{{T $e "دسترسی رسانه‌ها" "Media visibility"}}</a>{{end}}</form></div>{{end}}

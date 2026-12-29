@@ -8,7 +8,9 @@
 
 **نصب تازه خالی است.** هیچ حساب پیش‌ساخته، دسته، اتاق، موضوع، پیام، مقاله یا آمار فعالیتی وجود ندارد. مهاجرت‌ها ساختار پایگاه، تنظیمات ضروری و گزینه‌های واکنش را آماده می‌کنند. مدیر، نام سایت، زبان، تقویم، لوگو، فاوآیکون و قالب پیش‌فرض را تعیین می‌کند. هر کاربر می‌تواند در ‎/display‎ قالب کلاسیک یا مدرن را انتخاب کند و به پیش‌فرض سایت برگردد.
 
-## ساختار نسخهٔ ۱۴
+## ساختار نسخهٔ ۱۵
+
+[راهنمای ارتقا، فهرست محلی انتشار و امکانات نسخهٔ ۱۵](docs/release-15.md)
 
 [معماری و ارتقا](docs/architecture.md) · [هستهٔ فروم](https://github.com/Broka-org/Broka-Forum) · [هستهٔ بلاگ](https://github.com/Broka-org/Broka-Blog) · [بروکاور](https://github.com/Broka-org/Brokaver) · [افزونه‌ها](https://github.com/Broka-org/Broka-Plugins) · [قالب‌ها](https://github.com/Broka-org/Broka-Styles)
 
@@ -16,14 +18,14 @@
 
 ## نصب گرافیکی و مدیریت
 
-برای نصب آنلاین، [نصب‌کنندهٔ لینوکس amd64](https://github.com/Broka-org/Broka/releases/latest/download/broka-setup-linux-amd64) را از [انتشار رسمی](https://github.com/Broka-org/Broka/releases/latest) دریافت و اصالت آن را بررسی کنید. به آن مجوز اجرا بدهید. در راه‌انداز، مبدأ `Broka-org/Broka` و مجموعهٔ دلخواه را انتخاب کنید. «فقط هسته» بدون فایل ظاهر و قابلیت‌های افزوده اجرا می‌شود. نصب قالب از هاب در هر زمان ممکن است.
+برای نصب آنلاین، [نصب‌کنندهٔ لینوکس amd64](https://github.com/Broka-org/Broka/releases/latest/download/broka-setup-linux-amd64) را از [انتشار رسمی](https://github.com/Broka-org/Broka/releases/latest) دریافت و اصالت آن را بررسی کنید. به آن مجوز اجرا بدهید. مبدأ پیش‌فرض `Broka-org/Broka` است. مجموعهٔ دلخواه را انتخاب کنید. «فقط هسته» بدون فایل ظاهر و قابلیت‌های افزوده اجرا می‌شود. نصب قالب از پیشخوان در هر زمان ممکن است.
 
 
 [نصب روی سرور و ارتقا از GitHub](docs/distribution.md) · [پخش‌کننده، آهنگ و CDN](docs/media-storage.md) · [پژوهش و رضایت در بروکالب](docs/lab.md)
 
-پیشخوان فروم در ‎/admin‎ است. برای انتخاب یا ارتقای بسته‌ها به ‎/admin?section=extensions‎ و در بلاگ به ‎/extensions‎ بروید. چهار قالب و ۲۴ افزونه در [مخزن بسته‌های مستقل](https://github.com/Broka-org/Broka-Packages) نگهداری می‌شوند. مدیریت رسانه با نصب افزونهٔ پخش‌کننده فعال می‌شود. امکانات حریم خصوصی در ‎/privacy‎ و مدیریت کتابخانهٔ شخصی در ‎/sound‎ هستند. فهرست کامل مسیرهای مدیریت در منوی کنار پیشخوان و در موبایل در منوی اصلی قرار دارد.
+پیشخوان فروم در ‎/admin‎ است. برای انتخاب یا ارتقای بسته‌ها به ‎/admin?section=extensions‎ و در بلاگ به ‎/extensions‎ بروید. هشت قالب و ۳۵ افزونه در [مخزن بسته‌های مستقل](https://github.com/Broka-org/Broka-Packages) نگهداری می‌شوند. مدیریت رسانه با نصب افزونهٔ پخش‌کننده فعال می‌شود. امکانات حریم خصوصی در ‎/privacy‎ و مدیریت کتابخانهٔ شخصی در ‎/sound‎ هستند. فهرست کامل مسیرهای مدیریت در منوی کنار پیشخوان و در موبایل در منوی اصلی قرار دارد.
 
-کد [کلاینت مسنجر](https://github.com/Broka-org/Broka-Messenger-Client) عمومی است. اپراتورها هاب، لَب و سرویس مسنجر را از مخزن‌های خصوصی اجرا می‌کنند. [راهنمای اتصال مسنجر](docs/messenger.md) و [اجرای افزونه‌ها](docs/runtime.md) را ببینید.
+کد [کلاینت مسنجر](https://github.com/Broka-org/Broka-Messenger-Client) عمومی است. اپراتورها لَب و سرویس مسنجر را از مخزن‌های خصوصی اجرا می‌کنند. [راهنمای اتصال مسنجر](docs/messenger.md) و [اجرای افزونه‌ها](docs/runtime.md) را ببینید.
 
 </div>
 
@@ -77,13 +79,13 @@ unset BROKA_EMAIL BROKA_NAME BROKA_PASSWORD
 
 ## اجرای مستقیم و بستهٔ آماده
 
-برای ساخت از Go 1.26 و برای اجرا از PostgreSQL با امکان نصب pg_trgm استفاده کنید. دستور ‎make check build‎ پنج برنامهٔ broka، blog، convert، broka-hub و broka-setup را در bin می‌سازد. broka-hub در این مخزن ابزار آفلاین بررسی و امضای انتشار است. برای نصب و مدیریت از broka-setup (بروکاور) استفاده کنید.
+برای ساخت از Go 1.26 و برای اجرا از PostgreSQL با امکان نصب pg_trgm استفاده کنید. دستور ‎make check build‎ پنج برنامهٔ broka، blog، convert، broka-sign و broka-setup را در bin می‌سازد. broka-sign در این مخزن ابزار آفلاین بررسی و امضای انتشار است. برای نصب و مدیریت از broka-setup (بروکاور) استفاده کنید.
 
 در اجرای مستقیم، DATABASE_URL، BASE_URL و LISTEN را برای فروم از محیط بگیرید. برای فعال‌سازی ورود دومرحله‌ای BROKA_MFA_KEY و برای بسته‌های زبانی BROKA_LANG_DIR را تنظیم کنید. پس از ‎bin/broka migrate‎، با متغیرهای موقت مدیر ‎bin/broka admin‎ را اجرا کنید و متغیرهای مدیر را پیش از ‎bin/broka serve‎ از محیط بردارید. برای هر بلاگ مستقل پایگاه جداگانه در نظر بگیرید.
 
 ## ارتقا
 
-تغییرات نصب خالی فقط روی پایگاه تازه اعمال می‌شود. اجرای مجدد مهاجرت‌ها داده‌های نصب موجود را پاک نمی‌کند. ابتدا هسته را به نسخهٔ ۱۴ ارتقا دهید و سپس بسته‌های جدید را دریافت کنید. پیش از بازکردن پیام‌ها، افزونهٔ مسنجر فروم را هم به‌روز کنید. پیش از ارتقا، پشتیبان بگیرید و [روش بازیابی](docs/operations.md) را روی پایگاه جدا بررسی کنید. همهٔ پردازه‌های قدیمی فروم را پیش از بازگشایی ترافیک متوقف کنید تا نتوانند پیام ساده ثبت کنند.
+تغییرات نصب خالی فقط روی پایگاه تازه اعمال می‌شود. اجرای مجدد مهاجرت‌ها داده‌های نصب موجود را پاک نمی‌کند. ابتدا هسته را به نسخهٔ ۱۵ ارتقا دهید و سپس بسته‌های جدید را دریافت کنید. پیش از بازکردن پیام‌ها، افزونهٔ مسنجر فروم را هم به‌روز کنید. پیش از ارتقا، پشتیبان بگیرید و [روش بازیابی](docs/operations.md) را روی پایگاه جدا بررسی کنید. همهٔ پردازه‌های قدیمی فروم را پیش از بازگشایی ترافیک متوقف کنید تا نتوانند پیام ساده ثبت کنند.
 
 | محل | کار قابل انجام |
 |---|---|
@@ -126,7 +128,7 @@ unset BROKA_EMAIL BROKA_NAME BROKA_PASSWORD
 
 ## English quick start
 
-The [independent package repository](https://github.com/Broka-org/Broka-Packages) supplies four themes and 24 plugins. Choose a preset in the loopback installer or set `BROKA_CATALOG=https://github.com/Broka-org/Broka/releases/latest/download`. Open `/admin?section=extensions` in Forum or `/extensions` in Blog, check the catalog and install the desired packages. A bare core renders plain HTML. For upgrades from v11, select your packages again after migrating the service.
+The [independent package repository](https://github.com/Broka-org/Broka-Packages) supplies eight themes and 35 plugins. Choose a preset in the loopback installer or set `BROKA_CATALOG=https://github.com/Broka-org/Broka/releases/latest/download`. Open `/admin?section=extensions` in Forum or `/extensions` in Blog, check the catalog and install the desired packages. A bare core renders plain HTML. For upgrades from v11, select your packages again after migrating the service.
 
 
 Build with Go 1.26 using `make check build`. Set DATABASE_URL, BASE_URL and LISTEN for Forum. Configure BROKA_BLOG_DSN and BROKA_BLOG_URL for Blog. Keep separate PostgreSQL databases. Set BROKA_MESSENGER_URL to the managed Messenger origin for the optional link.

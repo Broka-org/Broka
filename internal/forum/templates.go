@@ -17,7 +17,7 @@ func clip(s string, n int) string {
 	return string([]rune(s)[:n]) + "…"
 }
 
-// PackageTemplates supplies a pristine host template for the offline Hub validator.
+// PackageTemplates supplies a pristine host template for the offline release validator.
 func PackageTemplates() *template.Template {
 	f := template.FuncMap{
 		"ico": func(s string) template.HTML {

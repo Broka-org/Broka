@@ -1,4 +1,4 @@
-// Command broka-hub validates and signs release manifests offline.
+// Command broka-sign validates and signs release manifests offline.
 package main
 
 import (

@@ -103,6 +103,7 @@
     "Compact": "",
     "Configure BROKA_PLUGINS on the server to install integrations.": "",
     "Configure public service URLs and a dedicated BROKA_IDENTITY_KEY on both servers. Local sign-in remains available.": "",
+    "Configure seasonal effects": "",
     "Configure the Forum URL and BROKA_SYNC_KEY to enable article sync.": "",
     "Configure the private bucket credentials on the server to enable cloud storage.": "",
     "Configure the release source on the server.": "",
