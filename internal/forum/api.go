@@ -44,7 +44,7 @@ func botPost(r *request) {
 }
 func (r *request) botPublish(key string, id int64, d draft) {
 	r.writable()
-	r.limit("bot", 40)
+	r.limit("bot", r.library().Rule("api", "writes", 40))
 	var tid int64
 	r.tx(func() {
 		if r.exec("INSERT INTO bot_requests(uid,key) VALUES($1,$2) ON CONFLICT DO NOTHING", r.uid, key) == 0 {

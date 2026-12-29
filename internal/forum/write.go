@@ -153,6 +153,11 @@ func (r *request) publish(tid int64, d draft) int64 {
 		invalid()
 	}
 	root := tid == 0
+	event := "beforeReply"
+	if root {
+		event = "beforeTopic"
+	}
+	guard(r.library().Before(event, map[string]string{"title": d.Title, "body": d.Body, "kind": d.Kind}))
 	r.filterText(d.Title + " " + d.Prefix + " " + d.Body + " " + strings.Join(d.Tags, " ") + " " + strings.Join(d.Poll, " "))
 	pending := r.pending()
 	r.data["Pending"] = pending
@@ -166,7 +171,7 @@ func (r *request) publish(tid int64, d draft) int64 {
 			r.requirePackage("polls")
 		}
 		poll := clean(d.Poll, r.library().Rule("polls", "options", 8), r.library().Rule("polls", "length", 120))
-		if len(poll) == 1 {
+		if len(poll) > 0 && !r.library().Policy("polls", "validatePoll", map[string]string{"count": fmt.Sprint(len(poll))}, len(poll) != 1) {
 			invalid()
 		}
 		r.one("SELECT archived,access FROM categories WHERE id=$1 AND id=ANY($2::bigint[]) FOR SHARE", d.Category, r.scope)

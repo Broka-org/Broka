@@ -257,7 +257,7 @@ func thread(r *request) {
 	if t["answer"] != nil {
 		r.data["Solution"] = r.one("SELECT body,u.name FROM posts p JOIN users u ON u.id=p.uid WHERE p.id=$1 AND NOT p.hidden", t["answer"])
 	}
-	if r.has("related") && page(r) == 1 && len(t["tags"].([]any)) != 0 {
+	if r.library().Policy("related", "showRelated", map[string]string{"page": fmt.Sprint(page(r)), "tags": fmt.Sprint(len(t["tags"].([]any)))}, page(r) == 1 && len(t["tags"].([]any)) != 0) {
 		r.data["Similar"] = r.rows(r.library().Query("related", "topics"), r.scope, id, r.library().Rule("related", "forum", 20))
 	}
 	if r.has("polls") && len(t["poll"].([]any)) > 0 {

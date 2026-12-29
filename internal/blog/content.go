@@ -42,7 +42,7 @@ func article(p *page) {
 	if p.has("comments") {
 		p.d["Comments"] = p.rows(p.library().Query("comments", "approved"), a["id"])
 	}
-	if p.has("related") {
+	if p.library().Policy("related", "showRelated", map[string]string{"section": fmt.Sprint(a["section"])}, true) {
 		p.d["Related"] = p.rows(p.library().Query("related", "articles"), a["id"], a["section"], p.library().Rule("related", "blog", 20))
 	}
 	p.d["Submitted"] = p.URL.Query().Has("sent")
@@ -56,7 +56,7 @@ func article(p *page) {
 }
 func comment(p *page) {
 	check(p.d["Config"].(data)["comments"] == true, 403)
-	p.limit("comments", 5)
+	p.limit("comments", int64(p.library().Rule("comments", "submissions", 5)))
 	var name string
 	if p.user > 0 {
 		name = p.d["Me"].(data)["name"].(string)
@@ -104,6 +104,7 @@ func save(p *page) {
 	check(p.d["Me"].(data)["reader"] != true, 403)
 	id, rev := integer(p.PostFormValue("id")), integer(p.PostFormValue("revision"))
 	title, slug, summary, body := p.val("title", 2, 180), p.val("slug", 1, 120), p.val("summary", 2, 420), p.val("body", 2, 100000)
+	guard(p.library().Before("beforeArticle", map[string]string{"title": title, "body": body, "slug": slug, "publish": p.PostFormValue("publish")}))
 	cover := integer(p.PostFormValue("cover"))
 	lang := p.PostFormValue("language")
 	check(exchange.Slug.MatchString(slug) && cover >= 1 && cover <= 4 && platform.Packs[lang].Code != "", 422)

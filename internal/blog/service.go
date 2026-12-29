@@ -45,6 +45,9 @@ var extensionSchema string
 //go:embed offload.sql
 var offloadSchema string
 
+//go:embed runtime.sql
+var runtimeSchema string
+
 //go:embed packages.sql
 var packagesSchema string
 
@@ -86,7 +89,7 @@ func Open(ctx context.Context, dsn string, c Config) (*App, error) {
 		if _, e := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(4732090);CREATE TABLE IF NOT EXISTS blog_migrations(version int PRIMARY KEY)"); e != nil {
 			return e
 		}
-		for idx, sql := range []string{schema, mediaSchema, identitySchema, revocationsSchema, faviconSchema, extensionSchema, offloadSchema, receiptSchema, packagesSchema} {
+		for idx, sql := range []string{schema, mediaSchema, identitySchema, revocationsSchema, faviconSchema, extensionSchema, offloadSchema, receiptSchema, packagesSchema, runtimeSchema} {
 			var exists bool
 			if e := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM blog_migrations WHERE version=$1)", idx+1).Scan(&exists); e != nil {
 				return e

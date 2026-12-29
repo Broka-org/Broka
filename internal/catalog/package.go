@@ -78,7 +78,7 @@ func (i Item) Unpack(payload []byte) (Bundle, error) {
 			return Bundle{}, invalid
 		}
 		switch name {
-		case "queries.json", "forum.html", "blog.html", "messenger.html", "shared.html", "policy.json", "rules.json":
+		case "server.lua", "page.html", "queries.json", "forum.html", "blog.html", "messenger.html", "shared.html", "policy.json", "rules.json":
 			if i.Kind != "plugin" {
 				return Bundle{}, invalid
 			}

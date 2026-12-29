@@ -3,6 +3,7 @@ package forum
 import "broka/internal/bridge"
 
 func device(r *request) {
+	r.limit("device", r.library().Rule("push", "devices", 10))
 	r.require()
 	if r.PushPublic == "" {
 		missing()

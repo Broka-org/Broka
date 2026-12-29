@@ -153,7 +153,13 @@ func PackageSource() string {
 	if base := os.Getenv("BROKA_PACKAGE_CATALOG"); base != "" {
 		return base
 	}
-	base := Source()
+	return PackageSourceFor(Source())
+}
+func PackageSourceFor(origin string) string {
+	base := strings.TrimRight(origin, "/")
+	if strings.HasSuffix(base, "/programs") {
+		return strings.TrimSuffix(base, "/programs") + "/packages"
+	}
 	if strings.EqualFold(strings.TrimRight(base, "/"), "https://github.com/TaymazRa/Broka/releases/latest/download") {
 		return "https://github.com/TaymazRa/Broka-Packages/releases/latest/download"
 	}

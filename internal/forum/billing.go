@@ -31,7 +31,7 @@ func checkout(r *request) {
 	if !r.Billing.active() {
 		missing()
 	}
-	r.limit("checkout", 5)
+	r.limit("checkout", r.library().Rule("memberships", "checkout", 5))
 	id := num(r.PostFormValue("team"))
 	plan := r.one("SELECT price,days FROM teams WHERE id=$1 AND price<>'' AND NOT EXISTS(SELECT FROM memberships WHERE team=$1 AND uid=$2 AND expires IS NULL)", id, r.uid)
 	ref := random()

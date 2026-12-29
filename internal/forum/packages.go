@@ -11,9 +11,7 @@ import (
 
 func (r *request) has(id string) bool { return library.Enabled(r.data["Config"].(M), id) }
 func (r *request) requirePackage(id string) {
-	if !r.has(id) {
-		missing()
-	}
+	guard(r.library().Gate(id, r.Pattern, map[string]string{"method": r.Method, "action": r.PostForm.Get("action")}))
 }
 func (r *request) checkPackage() {
 	pattern := r.Pattern
@@ -43,12 +41,16 @@ func (r *request) checkPackage() {
 		}
 	case "POST /p/{id}":
 		if r.PostForm.Get("reaction") != "" {
-			r.requirePackage("reactions")
+			guard(r.library().Gate("reactions", pattern, map[string]string{"method": r.Method, "reaction": r.PostForm.Get("reaction")}))
 		}
 	case "POST /device":
 		r.requirePackage("push")
 	case "POST /admin":
 		switch r.PostForm.Get("action") {
+		case "policy":
+			if r.has("sponsor") {
+				r.requirePackage("sponsor")
+			}
 		case "channel":
 			r.requirePackage("messenger")
 		case "services":
@@ -60,7 +62,7 @@ func (r *request) checkPackage() {
 				r.requirePackage("memberships")
 			}
 		case "emoji", "toggle-emoji":
-			r.requirePackage("reactions")
+			guard(r.library().Gate("reactions", pattern, map[string]string{"method": r.Method, "reaction": r.PostForm.Get("reaction")}))
 		}
 	}
 	if strings.Contains(pattern, " /messenger") {
@@ -79,7 +81,8 @@ func (r *request) checkPackage() {
 		}
 		for _, k := range []string{"minimum", "after", "titles", "by"} {
 			if q.Get(k) != "" {
-				r.requirePackage("search")
+				guard(r.library().Gate("search", pattern, map[string]string{"by": q.Get("by"), "after": q.Get("after"), "minimum": q.Get("minimum"), "titles": q.Get("titles")}))
+				break
 			}
 		}
 	}
@@ -107,4 +110,17 @@ func (a *App) withPackage(id string, h http.HandlerFunc) http.HandlerFunc {
 func SetupPackages(ctx context.Context, tx pgx.Tx, uid int64) error {
 	p := library.Panel{Admin: true, UID: uid, Templates: PackageTemplates()}
 	return p.Bootstrap(ctx, tx, os.Getenv("BROKA_PRESET"), os.Getenv("BROKA_BUILD"))
+}
+
+func extensionPage(r *request) {
+	r.limit("package", 100)
+	guard(r.library().Page(r.Context, r.Request, r.data, r.loc.Code, r.csrf))
+	if library.JSONResult(r.w, r.data) {
+		return
+	}
+	if r.Method == "POST" {
+		r.redirect("/x/" + r.PathValue("addon"))
+		return
+	}
+	r.render("extension-page", r.data["ExtensionTitle"].(string))
 }

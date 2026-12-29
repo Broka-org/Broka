@@ -29,6 +29,7 @@ type entry struct {
 	raw     []byte
 	queries map[string]string
 	rules   M
+	program *program
 }
 type snapshot struct {
 	epoch    int64
@@ -99,6 +100,24 @@ func (p Panel) compile(items map[string]entry) (*snapshot, error) {
 		}
 		if e := pack.validate(); e != nil {
 			return nil, e
+		}
+		program, err := compileProgram(pack.Bundle)
+		if err != nil {
+			return nil, err
+		}
+		pack.program = program
+		if program != nil {
+			pack.rules = M{}
+			for key, val := range program.hooks {
+				if strings.HasPrefix(key, "rule.") {
+					name := strings.TrimPrefix(key, "rule.")
+					if n, e := strconv.ParseFloat(val, 64); e == nil {
+						pack.rules[name] = n
+					} else {
+						pack.rules[name] = val
+					}
+				}
+			}
 		}
 		pack.raw = nil
 		s.entries[id] = pack
@@ -209,6 +228,7 @@ func (p Panel) attach(ctx context.Context, d M) *template.Template {
 	d["Features"] = s.features
 	d["Epoch"] = s.epoch
 	d["Packages"] = s.entries
+	d["ExtensionMenu"] = p.Menu()
 	return s.tpl
 }
 

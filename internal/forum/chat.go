@@ -76,7 +76,7 @@ func chat(r *request) {
 }
 func chatWrite(r *request) {
 	r.writable()
-	r.limit("chat", 40)
+	r.limit("chat", r.library().Rule("messenger", "messages", 40))
 	id := num(r.PostFormValue("room"))
 	r.tx(func() {
 		ch := r.one("SELECT * FROM channels WHERE id=$1 AND NOT archived AND (cid IS NULL OR cid=ANY($2::bigint[])) FOR UPDATE", id, r.scope)

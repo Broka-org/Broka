@@ -21,7 +21,7 @@ func guard(n int) {
 func mediaDesk(r *request) {
 	if r.Method == "POST" {
 		r.require()
-		r.limit("recording", 12)
+		r.limit("recording", r.library().Rule("player", "writes", 12))
 		if r.PostFormValue("action") != "remove" {
 			r.writable()
 		}
@@ -32,7 +32,10 @@ func mediaDesk(r *request) {
 	guard(r.library().List(r.Context, r.data, r.URL.Query().Get("id")))
 	r.render("sound", r.tr("رسانه و آهنگ پروفایل", "Media & profile song"))
 }
-func mediaPlay(r *request) { r.limit("play", 180); guard(r.library().Play(r.Context, r.w, r.Request)) }
+func mediaPlay(r *request) {
+	r.limit("play", r.library().Rule("player", "plays", 180))
+	guard(r.library().Play(r.Context, r.w, r.Request))
+}
 func extensionFile(r *request) {
 	guard(r.library().Asset(r.Context, r.w, r.PathValue("addon"), r.PathValue("file")))
 }
@@ -129,6 +132,7 @@ func privacy(r *request) {
 			me := r.one("SELECT name,email,bio,signature,website,joined,private_profile,profile_members,directory,activity_visible,photo_members,allow_dm,contacts_only,allow_invite,quiet_reading FROM users WHERE id=$1", r.uid)
 			out := M{"profile": me, "media": r.rows("SELECT title,mime,audience,profile,created FROM recordings WHERE owner=$1", r.uid)}
 			if !r.MessengerOnly {
+				out["plugins"] = r.rows("SELECT package,data,updated FROM package_state WHERE uid=$1 ORDER BY package", r.uid)
 				out["collections"] = r.rows("SELECT title,query,shared FROM collections WHERE uid=$1", r.uid)
 				out["posts"] = r.rows("SELECT p.id,p.body,p.created,p.tid FROM posts p JOIN topics t ON t.id=p.tid WHERE p.uid=$1 AND t.cid=ANY($2::bigint[]) AND NOT t.hidden AND NOT p.hidden ORDER BY p.id DESC LIMIT 500", r.uid, r.scope)
 			}
@@ -143,7 +147,7 @@ func privacy(r *request) {
 			for _, s := range r.PostForm["sample"] {
 				ids = append(ids, num(s))
 			}
-			if len(ids) == 0 || len(ids) > 30 {
+			if len(ids) == 0 || len(ids) > r.library().Rule("lab", "count", 30) {
 				invalid()
 			}
 			if r.PostFormValue("action") == "rhythm" {
@@ -190,7 +194,7 @@ func (r *request) samples() []M {
 			ids = append(ids, id)
 		}
 	}
-	return r.rows("SELECT p.id,p.body,p.root,(extract(hour FROM p.created AT TIME ZONE 'UTC')::int/6) AS slot FROM posts p JOIN topics t ON t.id=p.tid WHERE p.uid=$1 AND t.cid=ANY($2::bigint[]) AND NOT t.hidden AND NOT p.hidden AND NOT p.pending ORDER BY p.id DESC LIMIT 30", r.uid, ids)
+	return r.rows("SELECT p.id,p.body,p.root,(extract(hour FROM p.created AT TIME ZONE 'UTC')::int/6) AS slot FROM posts p JOIN topics t ON t.id=p.tid WHERE p.uid=$1 AND t.cid=ANY($2::bigint[]) AND NOT t.hidden AND NOT p.hidden AND NOT p.pending ORDER BY p.id DESC LIMIT $3", r.uid, ids, r.library().Rule("lab", "count", 30))
 }
 func iconsFor(html string, labels map[string]any) string {
 	for k, item := range labels {

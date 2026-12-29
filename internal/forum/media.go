@@ -14,9 +14,10 @@ func gallery(r *request) {
 		before = 1 << 62
 	}
 	images := r.rows(r.library().Query("gallery", "pictures"), r.scope, before)
-	if len(images) > 24 {
-		r.data["Older"] = fmt.Sprintf("/gallery?before=%d", images[23]["id"])
-		images = images[:24]
+	size := r.library().Rule("gallery", "pageSize", 24)
+	if len(images) > size {
+		r.data["Older"] = fmt.Sprintf("/gallery?before=%d", images[size-1]["id"])
+		images = images[:size]
 	}
 	r.data["Images"] = images
 	r.render("gallery", r.tr("نگارخانهٔ انجمن", "Community gallery"))
@@ -48,7 +49,7 @@ func (r *request) resourceInfo(t M) {
 }
 func resourceAction(r *request) {
 	r.writable()
-	r.limit("resources", 10)
+	r.limit("resources", r.library().Rule("resources", "changes", 10))
 	tid := r.pathID()
 	r.tx(func() {
 		t := r.getTopic(tid)

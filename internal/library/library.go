@@ -60,7 +60,7 @@ func (p Panel) Load(ctx context.Context, d M) *template.Template {
 
 	d["BlogSide"] = p.Blog
 	d["P"] = p.Prefix
-	if !p.Blog && Enabled(p.Config, "lab") && p.UID != 0 {
+	if !p.Blog && p.UID != 0 && p.Policy("lab", "showLab", nil, true) {
 		if u, e := url.Parse(os.Getenv("BROKA_LAB_URL")); e == nil && u.Scheme == "https" && u.User == nil && u.Host != "" {
 			d["LabURL"] = u.String()
 		}

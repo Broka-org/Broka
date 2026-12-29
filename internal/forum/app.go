@@ -31,6 +31,7 @@ import (
 
 type M = map[string]any
 type App struct {
+	MessengerClient           []byte
 	packages                  library.Engine
 	MessengerOnly             bool
 	BlogURL, SyncKey          string
@@ -226,6 +227,13 @@ type endpoint func(*request)
 func (a *App) Handler() http.Handler {
 	a.tpl = PackageTemplates()
 	mux := http.NewServeMux()
+	if a.MessengerOnly {
+		mux.HandleFunc("GET /static/messenger.js", func(w http.ResponseWriter, q *http.Request) {
+			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+			w.Header().Set("Cache-Control", "private, no-cache")
+			w.Write(a.MessengerClient)
+		})
+	}
 	mux.HandleFunc("GET /sw.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/javascript")
 		b, _ := web.FS.ReadFile("static/sw.js")
@@ -246,6 +254,8 @@ func (a *App) Handler() http.Handler {
 		fmt.Fprintln(w, "ok")
 	})
 	for pattern, h := range map[string]endpoint{
+		"GET /x/{addon}": extensionPage, "POST /x/{addon}": extensionPage,
+		"GET /x/{addon}/{path...}": extensionPage, "POST /x/{addon}/{path...}": extensionPage,
 		"GET /sound": mediaDesk, "POST /sound": mediaDesk, "GET /play/{id}": mediaPlay, "GET /extension/{addon}/{file}": extensionFile, "GET /extension/{file}": extensionFile, "POST /extensions": extensions, "GET /extensions": extensions,
 		"GET /privacy": privacy, "POST /privacy": privacy,
 		"GET /messenger": messengerHome, "GET /messenger/account": messengerAccount, "POST /messenger/account": messengerAccount, "POST /messenger/members": messengerMembers, "GET /messenger/poll": messengerPoll,
@@ -453,6 +463,7 @@ func (r *request) render(view, title string) {
 	d["MessengerOnly"] = r.MessengerOnly
 	d["SecureView"] = view == "messages" || view == "rooms" || view == "chat"
 	d["View"] = view
+	d["Widgets"] = r.library().Widgets(r.Context, view, r.loc.Code)
 	d["Title"] = title
 	d["EN"] = r.en
 	d["UID"] = r.uid
@@ -480,14 +491,14 @@ func (r *request) render(view, title string) {
 		d["Desc"] = r.tr(c["intro_fa"].(string), c["intro_en"].(string))
 	}
 
-	if len(r.scope) > 0 && !r.MessengerOnly && r.has("discovery") {
+	if !r.MessengerOnly && r.library().Policy("discovery", "showDiscovery", map[string]string{"scope": fmt.Sprint(len(r.scope)), "view": view}, len(r.scope) > 0) {
 		r.summaries(view == "feed")
 	}
 	if view == "feed" {
 		trending, _ := d["Trending"].([]M)
 		leaders, _ := d["Leaders"].([]M)
 		cfg := d["Config"].(M)
-		d["ShowRail"] = len(trending)+len(leaders) > 0 || (r.has("sponsor") && cfg["sponsor"] != "" && cfg["sponsor_url"] != "")
+		d["ShowRail"] = len(trending)+len(leaders) > 0 || (r.library().Policy("sponsor", "showBanner", map[string]string{"label": fmt.Sprint(cfg["sponsor"]), "url": fmt.Sprint(cfg["sponsor_url"])}, cfg["sponsor"] != "" && cfg["sponsor_url"] != ""))
 	}
 	if r.uid > 0 {
 		d["Unread"] = r.id(`SELECT (SELECT count(*) FROM notices n JOIN topics t ON t.id=n.tid JOIN categories c ON c.id=t.cid WHERE n.uid=$1 AND n.unread AND NOT t.hidden AND c.id=ANY($2::bigint[]))+(SELECT count(*) FROM mail WHERE $3 AND recipient=$1 AND unread)`, r.uid, r.scope, r.has("messenger"))

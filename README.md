@@ -1,6 +1,6 @@
 <div dir="rtl">
 
-# بروکا · فروم، بلاگ، مسنجر، هاب و بروکالب
+# بروکا · هسته‌های فروم و بلاگ و بروکاور
 
 [راهنمای نصب](docs/ecosystem.md) · [ورود یکپارچه](docs/identity.md) · [مسنجر](docs/messenger.md) · [امنیت](SECURITY.md) · [مجوز MIT](LICENSE)
 
@@ -15,9 +15,9 @@
 
 [نصب روی سرور و ارتقا از GitHub](docs/distribution.md) · [پخش‌کننده، آهنگ و CDN](docs/media-storage.md) · [پژوهش و رضایت در بروکالب](docs/lab.md)
 
-پیشخوان فروم در ‎/admin‎ است. برای انتخاب یا ارتقای بسته‌ها به ‎/admin?section=extensions‎ و در بلاگ به ‎/extensions‎ بروید. هر دو قالب و ۲۰ افزونه در [مخزن بسته‌های مستقل](https://github.com/TaymazRa/Broka-Packages) نگهداری می‌شوند. مدیریت رسانه با نصب افزونهٔ پخش‌کننده فعال می‌شود. امکانات حریم خصوصی در ‎/privacy‎ و مدیریت کتابخانهٔ شخصی در ‎/sound‎ هستند. فهرست کامل مسیرهای مدیریت در منوی کنار پیشخوان و در موبایل در منوی اصلی قرار دارد.
+پیشخوان فروم در ‎/admin‎ است. برای انتخاب یا ارتقای بسته‌ها به ‎/admin?section=extensions‎ و در بلاگ به ‎/extensions‎ بروید. چهار قالب و ۲۳ افزونه در [مخزن بسته‌های مستقل](https://github.com/TaymazRa/Broka-Packages) نگهداری می‌شوند. مدیریت رسانه با نصب افزونهٔ پخش‌کننده فعال می‌شود. امکانات حریم خصوصی در ‎/privacy‎ و مدیریت کتابخانهٔ شخصی در ‎/sound‎ هستند. فهرست کامل مسیرهای مدیریت در منوی کنار پیشخوان و در موبایل در منوی اصلی قرار دارد.
 
-بستهٔ اجرایی مدیران شامل برنامه‌های مستقل و پوشهٔ release برای توزیع است. فقط محتویات release برای توزیع عمومی در نظر گرفته شده‌اند. فایل‌های اجرایی مسنجر و هاب در پوشهٔ bin مدیر باقی می‌مانند. برای شروع از بستهٔ آماده در پوشهٔ broka، دستور زیر را اجرا کنید و به [پنل محلی راه‌اندازی](http://127.0.0.1:7139/) بروید.
+برنامهٔ اجرایی هاب در [Broka Hub](https://github.com/TaymazRa/Broka-Hub) و سرویس پیام‌رسان در [Broka Messenger](https://github.com/TaymazRa/Broka-Messenger) نگهداری می‌شوند. [راهنمای اجرای افزونه](docs/runtime.md) قرارداد برنامه‌های سمت سرور و مرزهای دسترسی را توضیح می‌دهد. برای نصب از بستهٔ آفلاین، در پوشهٔ broka دستور زیر را اجرا و [پنل محلی راه‌اندازی](http://127.0.0.1:7139/) را باز کنید.
 
 </div>
 
@@ -71,13 +71,13 @@ unset BROKA_EMAIL BROKA_NAME BROKA_PASSWORD
 
 ## اجرای مستقیم و بستهٔ آماده
 
-به Go 1.26 برای ساخت و به PostgreSQL با امکان نصب pg_trgm برای اجرا نیاز دارید. دستور ‎make check build‎ هفت برنامهٔ broka، blog، messenger، convert، broka-hub، broka-setup و brokalab را در bin می‌سازد. با ‎make build OUT=/path/to/bin‎ مسیر خروجی را تغییر دهید. نسخهٔ Linux amd64 فایل‌های اجرایی را همراه دارد. در آن می‌توانید برای فروم از ‎docker compose -f compose.yaml -f compose.prebuilt.yaml up -d --build‎ استفاده کنید.
+برای ساخت از Go 1.26 و برای اجرا از PostgreSQL با امکان نصب pg_trgm استفاده کنید. دستور ‎make check build‎ پنج برنامهٔ broka، blog، convert، broka-hub و broka-setup را در bin می‌سازد. broka-hub در این مخزن ابزار آفلاین بررسی و امضای انتشار است. برای نصب و مدیریت از broka-setup (بروکاور) استفاده کنید.
 
 در اجرای مستقیم، DATABASE_URL، BASE_URL و LISTEN را برای فروم از محیط بگیرید. برای فعال‌سازی ورود دومرحله‌ای BROKA_MFA_KEY و برای بسته‌های زبانی BROKA_LANG_DIR را تنظیم کنید. پس از ‎bin/broka migrate‎، با متغیرهای موقت مدیر ‎bin/broka admin‎ را اجرا کنید و متغیرهای مدیر را پیش از ‎bin/broka serve‎ از محیط بردارید. هر پردازهٔ مسنجر به BROKA_MESSENGER_DSN و هر بلاگ مستقل به پایگاه خودش نیاز دارد.
 
 ## ارتقا
 
-تغییرات نصب خالی فقط روی پایگاه تازه اعمال می‌شود. اجرای مجدد مهاجرت‌ها داده‌های نصب موجود را پاک نمی‌کند. فروم و مسنجر ۱۷ مهاجرت مشترک دارند و بلاگ ۵ مهاجرت دارد. پیش از ارتقا، پشتیبان بگیرید و [روش بازیابی](docs/operations.md) را روی پایگاه جدا بررسی کنید. همهٔ پردازه‌های قدیمی فروم را پیش از بازگشایی ترافیک متوقف کنید تا نتوانند پیام ساده ثبت کنند.
+تغییرات نصب خالی فقط روی پایگاه تازه اعمال می‌شود. اجرای مجدد مهاجرت‌ها داده‌های نصب موجود را پاک نمی‌کند. ابتدا هسته را به نسخهٔ ۱۳ ارتقا دهید و سپس بسته‌های جدید را دریافت کنید. پیش از بازکردن پیام‌ها، افزونهٔ مسنجر فروم را هم به‌روز کنید. پیش از ارتقا، پشتیبان بگیرید و [روش بازیابی](docs/operations.md) را روی پایگاه جدا بررسی کنید. همهٔ پردازه‌های قدیمی فروم را پیش از بازگشایی ترافیک متوقف کنید تا نتوانند پیام ساده ثبت کنند.
 
 | محل | کار قابل انجام |
 |---|---|
@@ -120,7 +120,7 @@ unset BROKA_EMAIL BROKA_NAME BROKA_PASSWORD
 
 ## English quick start
 
-The [independent package repository](https://github.com/TaymazRa/Broka-Packages) supplies both themes and 20 plugins. Choose a preset in the loopback installer or set `BROKA_CATALOG=https://github.com/TaymazRa/Broka/releases/latest/download`. Open `/admin?section=extensions` in Forum or `/extensions` in Blog, check the catalog and install the desired packages. A bare core renders plain HTML. For upgrades from v11, select your packages again after migrating the service.
+The [independent package repository](https://github.com/TaymazRa/Broka-Packages) supplies four themes and 23 plugins. Choose a preset in the loopback installer or set `BROKA_CATALOG=https://github.com/TaymazRa/Broka/releases/latest/download`. Open `/admin?section=extensions` in Forum or `/extensions` in Blog, check the catalog and install the desired packages. A bare core renders plain HTML. For upgrades from v11, select your packages again after migrating the service.
 
 
 Build with Go 1.26 using `make check build`. Set DATABASE_URL, BASE_URL and LISTEN for Forum. Use separate PostgreSQL databases for independent services. Set BROKA_BLOG_DSN and BROKA_BLOG_URL for Blog, and BROKA_MESSENGER_DSN and BROKA_MESSENGER_URL for Messenger. Use verified TLS outside local development.

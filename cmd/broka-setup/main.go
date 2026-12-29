@@ -19,6 +19,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -32,9 +33,9 @@ var html string
 var target = flag.String("root", "broka-data", "installation directory")
 var port = flag.Int("port", 7139, "local setup port")
 var source = flag.String("source", catalog.Source(), "HTTPS release directory, GitHub owner/repo or local directory")
-var run = flag.String("run", "", "run the installed broka, blog or brokalab")
+var run = flag.String("run", "", "run the installed broka or blog")
 var update = flag.String("update", "", "update an installed service")
-var services = []string{"broka", "blog", "brokalab"}
+var services = []string{"broka", "blog"}
 
 type state struct {
 	Version                   int64
@@ -169,9 +170,6 @@ func apply(ctx context.Context, id string, v url.Values, upgrade bool) (string, 
 			s.Env["BROKA_BLOG_DSN"] = d
 			s.Env["BROKA_BLOG_URL"] = base
 		}
-		if id == "brokalab" {
-			s.Env["BROKA_LAB_KEY"] = token()
-		}
 	}
 	receipt, e := catalog.Fetch(ctx, s.Source, "catalog.json", 256<<10)
 	if e != nil {
@@ -243,23 +241,14 @@ func main() {
 	if *run != "" {
 		s, e := current(*run)
 		check(e)
-		idx, err := catalog.Decode(s.Receipt, s.Key)
-		check(err)
-		item, ok := idx.Find(*run)
-		if !ok || item.Kind != "program" || idx.Version != s.Version {
-			log.Fatal("release mismatch")
-		}
-		item.File = filepath.Base(s.File)
-		if _, err = item.Get(context.Background(), filepath.Dir(s.File)); err != nil {
-			log.Fatal("installed file integrity check failed")
-		}
+		check(verified(s, *run))
 		check(syscall.Exec(s.File, []string{s.File, "serve"}, env(s)))
 		return
 	}
 	check(os.MkdirAll(*target, 0700))
-	info, e := os.Stat(*target)
+	info, e := os.Lstat(*target)
 	check(e)
-	if info.Mode().Perm()&0077 != 0 {
+	if !info.IsDir() || info.Mode().Perm()&0077 != 0 {
 		log.Fatal("use a dedicated private directory with mode 0700")
 	}
 	if *update != "" {
@@ -268,11 +257,16 @@ func main() {
 		fmt.Println(msg)
 		return
 	}
+	go watch()
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	stopped := make(chan struct{})
+	go func() { manager.monitor(ctx); close(stopped) }()
 	page := template.Must(template.New("wizard").Parse(html))
 	host := "127.0.0.1:" + strconv.Itoa(*port)
 	secret := token()
 	var mu sync.Mutex
-	srv := http.Server{Addr: host, ReadTimeout: 12 * time.Second, WriteTimeout: 3 * time.Minute, IdleTimeout: 30 * time.Second, ReadHeaderTimeout: 5 * time.Second}
+	srv := http.Server{Addr: host, ReadTimeout: 12 * time.Second, WriteTimeout: 31 * time.Minute, IdleTimeout: 30 * time.Second, ReadHeaderTimeout: 5 * time.Second}
 	srv.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 		w.Header().Set("Referrer-Policy", "no-referrer")
@@ -290,7 +284,7 @@ func main() {
 			}
 			mu.Lock()
 			defer mu.Unlock()
-			msg, e := apply(r.Context(), r.PostForm.Get("service"), r.PostForm, r.PostForm.Get("mode") == "update")
+			msg, e := manage(r.Context(), r.PostForm, d)
 			if e != nil {
 				d["Error"] = e.Error()
 			} else {
@@ -305,10 +299,31 @@ func main() {
 		}
 		d["Installed"] = installed
 		d["Products"] = services
+		d["Running"] = manager.versions()
+		marks := map[string]bool{}
+		for _, id := range services {
+			marks[id] = enabled(id)
+		}
+		d["Auto"] = marks
+		d["Prepare"] = canPrepare()
+		d["Updates"] = latest.Load()
+		d["Checks"] = checks()
+		d["Plan"] = plan
 		if e := page.Execute(w, d); e != nil {
 			log.Print(e)
 		}
 	})
 	fmt.Printf("http://%s/\nSetup token: %s\n", host, secret)
-	log.Fatal(srv.ListenAndServe())
+	go func() {
+		<-ctx.Done()
+		grace, finish := context.WithTimeout(context.Background(), 45*time.Second)
+		defer finish()
+		_ = srv.Shutdown(grace)
+	}()
+	err := srv.ListenAndServe()
+	cancel()
+	<-stopped
+	if !errors.Is(err, http.ErrServerClosed) {
+		check(err)
+	}
 }

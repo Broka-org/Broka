@@ -47,7 +47,7 @@ func run() error {
 		cmd = os.Args[1]
 	}
 	switch cmd {
-	case "admin", "bot", "migrate", "push-keys", "reset", "serve", "worker":
+	case "packages", "admin", "bot", "migrate", "push-keys", "reset", "serve", "worker":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -69,6 +69,8 @@ func run() error {
 	}
 	defer db.Close()
 	switch cmd {
+	case "packages":
+		return (library.Panel{DB: db, Templates: forum.PackageTemplates(), Admin: true}).Operate(ctx, os.Args[2:])
 	case "migrate":
 		return nil
 	case "admin", "reset":

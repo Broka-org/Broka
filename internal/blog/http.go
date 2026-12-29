@@ -103,6 +103,7 @@ func (p *page) limit(k string, n int64) {
 func (p *page) render(view, title string) {
 	p.d["Title"] = title
 	p.d["View"] = view
+	p.d["Widgets"] = p.library().Widgets(p.Context(), view, p.l.Code)
 	var b bytes.Buffer
 	must(p.tpl.ExecuteTemplate(&b, "blog", p.d))
 	p.w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -150,6 +151,8 @@ func (a *App) Handler() http.Handler {
 		fmt.Fprintln(w, "ok")
 	})
 	for pattern, fn := range map[string]func(*page){
+		"GET /x/{addon}": extensionPage, "POST /x/{addon}": extensionPage,
+		"GET /x/{addon}/{path...}": extensionPage, "POST /x/{addon}/{path...}": extensionPage,
 		"GET /sound": mediaDesk, "POST /sound": mediaDesk, "GET /play/{id}": mediaPlay, "GET /extension/{addon}/{file}": extensionFile, "GET /extension/{file}": extensionFile, "POST /extensions": extensions, "GET /extensions": extensions,
 		"GET /privacy": privacy, "POST /privacy": privacy,
 		"GET /{$}": home, "GET /p/{slug}": article, "POST /p/{slug}": comment,

@@ -163,10 +163,11 @@ func discover(r *request) {
 	if before := num(r.URL.Query().Get("before")); before > 0 {
 		sql += fmt.Sprintf(" AND p.id<%d", before)
 	}
-	items := r.rows(sql+" ORDER BY p.id DESC LIMIT 31", r.scope, r.uid)
-	if len(items) > 30 {
-		r.data["Older"] = queryURL(r.URL.RequestURI(), "before", fmt.Sprint(items[29]["id"]))
-		items = items[:30]
+	size := r.library().Rule("activity", "pageSize", 30)
+	items := r.rows(sql+fmt.Sprintf(" ORDER BY p.id DESC LIMIT %d", size+1), r.scope, r.uid)
+	if len(items) > size {
+		r.data["Older"] = queryURL(r.URL.RequestURI(), "before", fmt.Sprint(items[size-1]["id"]))
+		items = items[:size]
 	}
 	r.data["Activity"] = items
 	r.data["Following"] = mode == "following"

@@ -38,7 +38,7 @@ func run() error {
 		action = os.Args[1]
 	}
 	switch action {
-	case "migrate", "admin", "serve", "worker":
+	case "packages", "migrate", "admin", "serve", "worker":
 	default:
 		return errors.New("unknown command")
 	}
@@ -52,6 +52,12 @@ func run() error {
 	}
 	defer a.DB.Close()
 	switch action {
+	case "packages":
+		t, e := blog.PackageTemplates()
+		if e != nil {
+			return e
+		}
+		return (library.Panel{DB: a.DB, Blog: true, Templates: t, Admin: true}).Operate(ctx, os.Args[2:])
 	case "migrate":
 		return nil
 	case "admin":

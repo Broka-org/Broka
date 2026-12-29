@@ -5,5 +5,3 @@ bin/*
 !bin/convert
 !bin/blog
 !locales/
-
-!bin/messenger
