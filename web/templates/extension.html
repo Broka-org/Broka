@@ -1,0 +1,36 @@
+{{define "extension-head"}}
+{{if .L.Layout}}{{$style:=index .Packages .L.Layout}}
+<link rel="stylesheet" href="{{.P}}/extension/{{.L.Layout}}/style.css?v={{.Epoch}}">
+{{if and .BlogSide (index $style.Bundle.Files "blog.css")}}<link rel="stylesheet" href="{{.P}}/extension/{{.L.Layout}}/blog.css?v={{.Epoch}}">{{end}}
+{{if index $style.Bundle.Files "theme.js"}}<script src="{{.P}}/extension/{{.L.Layout}}/theme.js?v={{.Epoch}}"></script>{{end}}{{end}}
+{{if not .SecureView}}{{range $id,$pack:=.Packages}}{{if eq $pack.Kind "plugin"}}
+{{if index $pack.Bundle.Files "plugin.css"}}<link rel="stylesheet" href="{{$.P}}/extension/{{$id}}/plugin.css?v={{$.Epoch}}">{{end}}
+{{if index $pack.Bundle.Files "plugin.js"}}<script defer src="{{$.P}}/extension/{{$id}}/plugin.js?v={{$.Epoch}}"></script>{{end}}
+{{end}}{{end}}{{end}}{{end}}
+
+{{define "extension-panel"}}{{$e:=.L}}
+<div class="stack extension-center">
+{{if .Saved}}<p role="status" class="panel box">{{T $e "تغییرات ذخیره شد." "Changes saved."}}</p>{{end}}
+<section class="panel box stack"><div class="heading"><h2>Broka Hub</h2>{{if .CatalogReady}}<a class="btn" href="{{.DeskURL}}&refresh=1">{{T $e "دریافت فهرست" "Check catalog"}}</a>{{end}}</div>
+{{if .RunningRelease}}<p>Broka · v{{.RunningRelease}}{{with .Release}} ← v{{.}}{{end}}</p><small>{{T $e "نسخهٔ سرویس را با نصب‌کنندهٔ محلی سرور به‌روزرسانی کنید." "Use the local server installer to update the service."}}</small>{{end}}<small>{{T $e "فقط بسته‌های دارای امضای معتبر نصب می‌شوند. حذف پخش‌کننده فایل‌های کاربران را پاک نمی‌کند." "Only verified packages can be installed. Removing the player keeps user files."}}</small>
+{{if not .CatalogReady}}<p>{{T $e "نشانی توزیع را در محیط سرور تنظیم کنید." "Configure the release source on the server."}} <code>BROKA_CATALOG</code></p>{{end}}
+{{if .Unverified}}<p role="alert">{{T $e "فهرست در دسترس نیست یا اعتبار آن تأیید نشد." "Catalog unavailable or verification failed."}}</p>{{end}}
+{{range .Installed}}<form class="inline" method="post" action="{{$.P}}/extensions">{{template "csrf" $}}<strong>{{if .active}}{{T $e .name .english}}{{else}}{{.id}} · {{T $e "غیرفعال، نیازمند ارتقا" "Inactive, upgrade needed"}}{{end}} · v{{.version}}</strong><input type="hidden" name="item" value="{{.id}}">{{if .blocked}}<small>{{T $e "ابتدا حذف کنید" "Remove first"}} {{range .blocked}}<bdi>{{.}}</bdi> {{end}}</small>{{end}}<button name="action" value="remove" class="btn alt" {{if .blocked}}disabled{{end}}>{{T $e "حذف بسته" "Remove package"}}</button></form>{{else}}<small>{{T $e "هنوز بسته‌ای نصب نشده است." "No packages installed."}}</small>{{end}}
+{{if .Available}}<form action="{{.P}}/extensions" method="post">{{template "csrf" .}}<input type="hidden" name="item" value="*"><input type="hidden" name="digest" value="{{.CatalogDigest}}"><button class="btn alt" name="action" value="install">{{T $e "نصب یا ارتقای همهٔ بسته‌های سازگار" "Install or upgrade all compatible packages"}}</button></form>{{end}}
+{{range .Available}}{{$current:=index $.Packages .ID}}<form class="packrow" method="post" action="{{$.P}}/extensions">{{template "csrf" $}}<div><strong>{{T $e .Name .English}}</strong> · v{{.Revision}} · {{.Kind}} <small>{{.ID}}{{if .Requires}} · {{T $e "نیازمند" "Requires"}} {{range .Requires}}{{.}} {{end}}{{end}}</small><details><summary>SHA-256</summary><code>{{.SHA256}}</code></details></div><input type="hidden" name="item" value="{{.ID}}"><input type="hidden" name="digest" value="{{.SHA256}}">{{if and (eq $current.SHA256 .SHA256) (eq $current.Revision .Revision)}}<small>{{T $e "نصب شده" "Installed"}}</small>{{else}}<button class="btn" name="action" value="install">{{if $current.Revision}}{{T $e "ارتقا" "Upgrade"}}{{else}}{{T $e "نصب" "Install"}}{{end}}</button>{{end}}</form>{{end}}</section>
+<form method="post" action="{{.P}}/extensions" class="panel box stack">{{template "csrf" .}}
+<h2>{{T $e "ذخیره و پخش رسانه" "Media storage and playback"}}</h2>
+<small>{{N $e .ObjectCount}} {{T $e "رسانه" "items"}} · {{.Megabytes}} MiB</small>
+<label>{{T $e "مقصد فایل‌های جدید" "New uploads"}}<select name="backend"><option value="local">{{T $e "محلی · PostgreSQL" "Local · PostgreSQL"}}</option><option value="s3" {{if eq .Config.storage "s3"}}selected{{end}} {{if not .CloudReady}}disabled{{end}}>S3 / CDN</option></select></label>
+<small>{{T $e "مقصد برای صدا، ویدیو، تصاویر جدید نوشته‌ها و جلد مقالات اعمال می‌شود. تصاویر تا زمانی که بارگذاری ابری موفق شود، محلی باقی می‌مانند." "Applies to new audio, video, post pictures and article covers. Pictures stay local until cloud upload succeeds."}}</small>{{if .Edge}}<small dir="ltr">CDN · {{.Edge}}</small>{{end}}{{if not .CloudReady}}<small>{{T $e "برای ذخیره‌سازی ابری اطلاعات اتصال مخزن خصوصی را روی سرور تنظیم کنید." "Configure the private bucket credentials on the server to enable cloud storage."}}</small>{{end}}
+<label>{{T $e "سقف هر فایل به مگابایت" "File size limit in MiB"}}<input name="size" required type="number" min="1" max="32" value="{{.Config.media_mb}}"></label>
+<label class="check"><input type="checkbox" name="allow" {{if .Config.library_members}}checked{{end}}>{{T $e "اعضا بتوانند رسانه اضافه کنند" "Allow members to add media"}}</label>
+<label class="check"><input type="checkbox" name="remote" {{if .Config.remote_media}}checked{{end}}>{{T $e "پخش لینک از میزبان‌های مجاز" "Play links from approved hosts"}}</label><small dir="ltr">BROKA_MEDIA_HOSTS · {{.AllowedHosts}}</small>
+<button class="btn" name="action" value="policy">{{T $e "ذخیرهٔ سیاست رسانه" "Save media policy"}}</button></form>
+{{if .BlogSide}}<form class="panel box stack" action="{{.P}}/extensions" method="post">{{template "csrf" .}}<h2>{{T $e "متن رابط و دکمه‌ها" "Interface labels"}}</h2><small>{{T $e "کلید هر متن، کد زبان، نقطه و عبارت انگلیسی در واژه‌نامه است." "Use the language code, a dot and the English message key."}}</small><textarea name="labels" dir="ltr" rows="7">{{.Labels}}</textarea><button name="action" value="interface" class="btn">{{T $e "ذخیره" "Save"}}</button></form>{{end}}</div>{{end}}
+
+{{define "ext-player-profile-track"}}{{end}}
+{{define "ext-player-listen"}}{{end}}
+{{define "ext-player-access"}}{{end}}
+{{define "ext-player-media-desk"}}{{end}}
+{{define "blog-privacy"}}{{$e:=.L}}<div class="stack extension-center"><form action="{{.P}}/privacy" method="post" class="panel box stack">{{template "csrf" .}}<h1>{{.Title}}</h1><small>{{.Sessions.count}} {{T $e "نشست فعال" "active sessions"}}</small><button class="btn alt" name="action" value="logout-others">{{T $e "خروج از سایر دستگاه‌ها" "Sign out other devices"}}</button><button class="btn" name="action" value="export">{{T $e "دریافت اطلاعات حساب و ۱۰۰ مقالهٔ آخر" "Export account and latest 100 articles"}}</button>{{if $.Features.player}}<a class="link" href="{{.P}}/sound">{{T $e "دسترسی رسانه‌ها" "Media visibility"}}</a>{{end}}</form></div>{{end}}

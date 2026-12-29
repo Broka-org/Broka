@@ -1,0 +1,88 @@
+{{define "identity-panel"}}{{$l:=.L}}
+<section class="panel box stack identity" id="identity">
+<div class="heading"><h2>{{T $l "ورود یکپارچه و همگام‌سازی حساب‌ها" "Single sign-on and account sync"}}</h2>
+<span class="pill {{if .SSO}}teal{{end}}">{{if .SSO}}{{T $l "فعال در این سرویس" "Enabled here"}}{{else}}{{T $l "ورود محلی" "Local sign-in"}}{{end}}</span></div>
+<div class="id-pair">
+<div><img src="{{.P}}/static/logo.svg" width="34" height="34" alt=""><strong>{{.Site}}</strong></div>
+<span aria-hidden="true">⇄</span><div><strong>{{if .BlogSide}}{{T $l "بروکا فروم" "Broka Forum"}}{{else}}{{T $l "بروکا بلاگ" "Broka Blog"}}{{end}}</strong>
+<small dir="ltr">{{if .Peer}}{{.Peer}}{{else}}{{T $l "نشانی تنظیم نشده" "No address configured"}}{{end}}</small></div>
+</div>
+{{if .PendingRevokes}}<p class="notice" role="status">{{T $l "لغو اتصال در انتظار تأیید سرویس مقابل" "Disconnections awaiting peer confirmation"}} · {{N $l .PendingRevokes}}</p>{{end}}
+{{if .IdentitySaved}}<p role="status" class="notice">{{T $l "تنظیمات اتصال ذخیره شد." "Connection settings saved."}}</p>{{end}}
+{{if .Probe}}<p role="status" class="notice" id="probe">{{if eq .Probe "on"}}{{T $l "ارتباط معتبر است. ورود یکپارچه در سرویس مقابل فعال است." "Peer verified. Single sign-on is enabled there."}}{{else if eq .Probe "off"}}{{T $l "ارتباط معتبر است. ورود یکپارچه در سرویس مقابل غیرفعال است." "Peer verified. Single sign-on is disabled there."}}{{else}}{{T $l "ارتباط تأیید نشد. نشانی‌ها، کلید هویت، ساعت سرورها و دسترسی شبکه را بررسی کنید." "Cannot verify peer. Check URLs, identity key, clocks and network access."}}{{end}}</p>{{end}}
+{{if eq .Probe "on"}}<div class="inline">
+<span class="pill">{{if .PeerOptions.Profiles}}{{T $l "همگام‌سازی نمایه در مقصد فعال است" "Peer profile sync enabled"}}{{else}}{{T $l "همگام‌سازی نمایه در مقصد خاموش است" "Peer profile sync off"}}{{end}}</span>
+<span class="pill">{{if .PeerOptions.Reverse}}{{T $l "ورود از بلاگ در مقصد فعال است" "Peer permits Blog sign-in"}}{{else}}{{T $l "ورود از بلاگ در مقصد خاموش است" "Peer disallows Blog sign-in"}}{{end}}</span></div>{{end}}
+{{if .SyncResult}}<p role="status" class="notice">{{if eq .SyncResult "ok"}}{{T $l "نخستین گروه بررسی شد. ادامهٔ صف به‌صورت خودکار پردازش می‌شود." "First batch checked. Remaining accounts are queued."}}{{else}}{{T $l "همگام‌سازی کامل نشد. تلاش مجدد در صف است." "Sync incomplete. Retry queued."}}{{end}}</p>{{end}}
+{{if not .SSOReady}}<p>{{T $l "برای اتصال، نشانی عمومی هر سرویس و کلید مستقل BROKA_IDENTITY_KEY را روی هر دو سرور تنظیم کنید. ورود محلی همچنان در دسترس است." "Configure public service URLs and a dedicated BROKA_IDENTITY_KEY on both servers. Local sign-in remains available."}}</p>{{end}}
+{{if or .SSOReady .Config.sso_enabled}}
+<form class="stack" method="post" action="{{.P}}/sso/admin" data-identity>{{template "csrf" .}}
+<label class="inline"><input type="checkbox" name="enable" {{if .SSO}}checked{{end}} {{if not .SSOReady}}disabled{{end}}>{{T $l "فعال‌سازی ورود یکپارچه" "Enable single sign-on"}}</label>
+{{if .BlogSide}}
+<label class="inline"><input type="checkbox" name="provision" {{if .Config.sso_provision}}checked{{end}}>{{T $l "ساخت حساب خواننده در اولین ورود از فروم" "Create reader accounts on first sign-in from Forum"}}</label>
+{{else}}
+<label class="inline"><input type="checkbox" name="verified" {{if .Config.sso_verified}}checked{{end}}>{{T $l "ورود به بلاگ فقط با ایمیل تأییدشده" "Require a verified Forum email"}}</label>
+{{end}}
+<label class="inline"><input type="checkbox" name="profiles" {{if .Config.sso_profiles}}checked{{end}}>{{T $l "همگام‌سازی نام، ایمیل تأییدشده و نمایش از فروم به بلاگ با رضایت کاربر" "Sync name, verified contact and display preferences from Forum with user consent"}}</label>
+<label class="inline"><input type="checkbox" name="reverse" {{if .Config.sso_reverse}}checked{{end}}>{{T $l "اجازهٔ ورود به فروم با حساب محلیِ متصل بلاگ، فقط برای اعضای عادی" "Allow linked local Blog accounts to sign in to Forum as ordinary members"}}</label>
+<small>{{T $l "هر دو مدیر باید اتصال را فعال کنند. ذخیرهٔ تنظیمات، نشست‌های یکپارچهٔ این سرویس را می‌بندد. حساب‌ها و ورود محلی حفظ می‌شوند." "Both administrators must enable the connection. Saving ends this service’s SSO sessions and keeps local sign-in available."}}</small>
+<div class="inline"><button class="btn" name="action" value="save">{{T $l "ذخیرهٔ اتصال" "Save connection"}}</button></div>
+</form>
+{{if .SSOReady}}<form class="inline" method="post" action="{{.P}}/sso/admin#identity">{{template "csrf" .}}
+<button class="btn alt" name="action" value="test">{{T $l "آزمون ارتباط" "Test connection"}}</button>
+{{if and .BlogSide .SSO}}<button class="btn alt" name="action" value="sync">{{T $l "همگام‌سازی اکنون" "Sync now"}}</button>{{end}}</form>{{end}}{{end}}
+<details {{if or .Find .IdentityCursor}}open{{end}}><summary>{{T $l "مدیریت اتصال حساب‌ها" "Manage account links"}} · {{N $l .IdentityCount}}</summary>
+<form method="get" action="{{.P}}/{{if .BlogSide}}studio{{else}}admin{{end}}#identity" class="inline">{{if not .BlogSide}}<input type="hidden" name="section" value="studio">{{end}}
+<input name="find" type="search" value="{{.Find}}" placeholder="{{T $l "نام کاربر" "User name"}}" maxlength="40"><button class="link">{{T $l "جستجو" "Search"}}</button></form>
+{{range .Links}}<form class="id-row stack" action="{{$.P}}/sso/admin" method="post">{{template "csrf" $}}<input name="id" type="hidden" value="{{.id}}">
+<div class="inline"><bdi>{{.name}}</bdi>{{if .disabled}}<span class="danger">{{T $l "مسدود" "Disabled"}}</span>{{end}}
+{{if $.BlogSide}}<small>{{if .reader}}{{T $l "خواننده" "Reader"}}{{else}}{{T $l "نویسنده" "Writer"}}{{end}}</small>
+{{template "sync-status" (list $l .)}}
+{{else if .sso_reverse}}<small>{{T $l "ورود در هر دو جهت" "Two-way sign-in"}}</small>{{end}}</div>
+<div class="inline">
+{{if $.BlogSide}}{{if not .disabled}}<button name="action" class="link" data-confirm value="{{if .reader}}writer{{else}}reader{{end}}">{{if .reader}}{{T $l "اجازهٔ انتشار" "Grant publishing access"}}{{else}}{{T $l "تغییر به خواننده" "Make reader"}}{{end}}</button>{{end}}
+<button name="action" value="toggle" class="link" data-confirm>{{if .disabled}}{{T $l "فعال‌سازی" "Enable"}}{{else}}{{T $l "مسدود کردن" "Disable"}}{{end}}</button>{{end}}
+{{if ne .sso_status "revoked"}}<button class="danger" name="action" value="revoke" data-confirm>{{T $l "قطع اتصال" "Disconnect"}}</button>{{end}}</div></form>
+{{else}}<small>{{T $l "حسابی پیدا نشد." "No linked accounts found."}}</small>{{end}}
+{{if or .IdentityCursor .IdentityNext}}<nav class="inline">
+{{if .IdentityCursor}}<a class="btn alt" href="{{.P}}/{{if .BlogSide}}studio?{{else}}admin?section=studio&amp;{{end}}find={{.Find}}#identity">{{T $l "ابتدای فهرست" "First page"}}</a>{{end}}
+{{if .IdentityNext}}<a class="btn alt" href="{{.P}}/{{if .BlogSide}}studio?{{else}}admin?section=studio&amp;{{end}}find={{.Find}}&amp;before={{.IdentityNext}}#identity">{{T $l "صفحهٔ بعد" "Next page"}}</a>{{end}}</nav>{{end}}</details></section>{{end}}
+
+{{define "sync-status"}}{{$l:=index . 0}}{{with index . 1}}<small>{{if eq .sso_status "conflict"}}{{T $l "نام تکراری، نام فعلی حفظ شد" "Name conflict, current name kept"}}{{else if eq .sso_status "retry"}}{{T $l "در انتظار تلاش دوباره" "Retry queued"}}{{else if eq .sso_status "inactive"}}{{T $l "مبدأ غیرفعال است" "Inactive source"}}{{else if eq .sso_status "revoked"}}{{T $l "اتصال لغو شد" "Disconnected"}}{{else if eq .sso_status "local"}}{{T $l "نمایش محلی" "Local profile"}}{{else}}{{T $l "همگام" "Synced"}}{{end}} {{if .sso_synced}}· <bdi>{{$l.Stamp .sso_synced}}</bdi>{{end}}</small>{{end}}{{end}}
+
+{{define "sso-consent"}}{{$l:=.L}}
+<section class="box panel stack identity id-consent">
+<img src="{{.P}}/static/logo.svg" width="52" alt=""><h1>{{.Title}}</h1>
+<p>{{T $l "ورود با حساب" "Continue as"}} <strong><bdi>{{.Me.name}}</bdi></strong></p>
+<div class="id-pair"><strong>{{T $l "مقصد" "Destination"}}</strong><bdi dir="ltr">{{.Peer}}</bdi></div>
+{{if .Linking}}<strong>{{T $l "این کار دو حساب موجود را به هم متصل می‌کند. فقط درخواست خودتان را تأیید کنید." "This links two existing accounts. Only approve a request you started."}}</strong>{{end}}
+{{if .ForumIssuer}}<p>{{T $l "شناسهٔ حساب و نام نمایشی در اختیار بلاگ قرار می‌گیرد." "Blog receives your account identifier and display name."}}
+{{T $l "می‌توانید مجوز را در صفحهٔ امنیت لغو کنید." "You can revoke access in Security."}}</p>
+{{else}}<p>{{T $l "فقط شناسهٔ اتصال به فروم تحویل داده می‌شود. تأیید دومرحله‌ای فروم همچنان لازم است اگر آن را فعال کرده‌اید." "Only your linked identity is shared. Forum two-step verification still applies if enabled."}}</p>{{end}}
+<form action="{{.P}}/sso/authorize" method="post" class="inline">{{template "csrf" .}}<input type="hidden" name="request" value="{{.RequestToken}}">
+{{if and .ForumIssuer .Config.sso_profiles}}<label class="inline"><input type="checkbox" name="profiles" {{if .Share}}checked{{end}}>{{T $l "اجازه می‌دهم نام، ایمیل تأییدشده و ترجیحات نمایش فروم با بلاگ همگام شوند." "Allow Blog to sync my Forum name, verified contact and display settings."}}</label>{{end}}
+<button class="btn" name="approve" value="on">{{T $l "تأیید و ادامه" "Approve and continue"}}</button><a class="btn alt" href="{{.P}}/">{{T $l "انصراف" "Cancel"}}</a></form>
+</section>{{end}}
+
+{{define "identity-account"}}{{$l:=.L}}
+{{if or .HasIdentity (and .SSO (not .BlogSide))}}
+<section class="panel box stack identity"><h2>{{T $l "حساب بروکا" "Broka account"}}</h2>
+{{if .SSO}}{{if .BlogSide}}<a class="link" href="{{.Peer}}/security">{{T $l "امنیت حساب فروم" "Forum account security"}}</a>{{else}}<a class="link" href="{{.Peer}}/studio">{{T $l "ورود و مدیریت حساب بلاگ" "Sign in and manage your Blog account"}}</a>{{end}}{{end}}
+{{if .HasIdentity}}<div class="inline"><bdi>{{.Me.name}}</bdi> · <bdi dir="ltr">{{.Peer}}</bdi>{{if .BlogSide}}{{template "sync-status" (list .L .Me)}}{{end}}</div>{{end}}
+{{if and .SSO (or .BlogSide (not .Me.sso_from))}}
+<form action="{{.P}}/sso/account" method="post" class="stack">{{template "csrf" .}}
+<label class="inline"><input type="checkbox" name="profiles" {{if .Me.sso_sync}}checked{{end}}>{{T $l "همگام‌سازی نام، ایمیل تأییدشده و نمایش از فروم به بلاگ" "Sync name, verified contact and display settings from Forum"}}</label>
+{{if and .BlogSide .Me.sso_contact}}<small>{{T $l "ایمیل تأییدشدهٔ فروم" "Verified Forum email"}} · <bdi>{{.Me.sso_contact}}</bdi></small>{{end}}
+{{if and (not .BlogSide) .HasIdentity (eq .Me.role "member") .Config.sso_reverse}}
+<label class="inline"><input name="reverse" type="checkbox" {{if .Me.sso_reverse}}checked{{end}}>{{T $l "ورود به فروم با حساب محلیِ متصل بلاگ" "Allow my linked local Blog login to access Forum"}}</label>
+{{if not .Me.sso_reverse}}<small>{{T $l "فقط برای فعال‌سازی ورود از بلاگ، گذرواژهٔ فروم و در صورت فعال بودن، رمز دوم را وارد کنید." "To enable Blog sign-in, confirm your Forum password and second factor if enabled."}}</small>
+<label>{{T $l "گذرواژهٔ فروم" "Forum password"}}<input name="password" type="password" autocomplete="current-password"></label>
+{{if .Security.mfa}}<label>{{T $l "رمز دوم" "Second factor"}}<input name="code" autocomplete="one-time-code"></label>{{end}}{{end}}{{end}}
+<button class="btn alt" name="action" value="preferences">{{T $l "ذخیرهٔ ترجیحات" "Save preferences"}}</button></form>{{end}}
+{{if .HasIdentity}}<div class="inline"><form action="{{.P}}/sso/account" method="post">{{template "csrf" .}}<button class="danger" name="action" value="revoke" data-confirm>{{T $l "قطع اتصال حساب" "Disconnect account"}}</button></form>
+<form action="{{.P}}/logout" method="post">{{template "csrf" .}}<button class="link" name="both" value="on">{{T $l "خروج از هر دو سرویس در این نشست" "Sign out of both services on this session"}}</button></form></div>{{end}}</section>
+{{else if and .SSO .BlogSide (not .Admin) (not .Me.sso_managed)}}
+<details class="panel box identity"><summary>{{T $l "اتصال به حساب فروم" "Link Forum account"}}</summary>
+<form class="stack" action="{{.P}}/sso/start" method="post">{{template "csrf" .}}
+<label>{{T $l "گذرواژهٔ فعلی بلاگ" "Current Blog password"}}<input type="password" name="password" autocomplete="current-password" required></label><button class="btn" name="link" value="on">{{T $l "اتصال حساب" "Link account"}}</button></form></details>
+{{end}}{{end}}

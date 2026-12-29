@@ -1,0 +1,9 @@
+*
+!bin/
+bin/*
+!bin/broka
+!bin/convert
+!bin/blog
+!locales/
+
+!bin/messenger

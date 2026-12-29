@@ -1,0 +1,69 @@
+name: broka
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: broka
+      POSTGRES_USER: broka
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a random hex password in .env}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U broka -d broka"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  forum:
+    build: .
+    image: broka:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgres://broka:${POSTGRES_PASSWORD}@db:5432/broka?sslmode=disable&pool_max_conns=12
+      BASE_URL: ${BASE_URL:-http://localhost:3000}
+      BROKA_OIDC_ISSUER: ${BROKA_OIDC_ISSUER:-}
+      BROKA_OIDC_ID: ${BROKA_OIDC_ID:-}
+      BROKA_OIDC_SECRET: ${BROKA_OIDC_SECRET:-}
+      BROKA_STRIPE_KEY: ${BROKA_STRIPE_KEY:-}
+      BROKA_STRIPE_WEBHOOK: ${BROKA_STRIPE_WEBHOOK:-}
+      BROKA_PUSH_PUBLIC: ${BROKA_PUSH_PUBLIC:-}
+      BROKA_PUSH_PRIVATE: ${BROKA_PUSH_PRIVATE:-}
+      BROKA_PUSH_CONTACT: ${BROKA_PUSH_CONTACT:-}
+      BROKA_BLOG_URL: ${BROKA_BLOG_URL:-}
+      BROKA_CATALOG: ${BROKA_CATALOG:-}
+      BROKA_RELEASE_KEY: ${BROKA_RELEASE_KEY:-}
+      BROKA_MEDIA_HOSTS: ${BROKA_MEDIA_HOSTS:-}
+      BROKA_S3_ENDPOINT: ${BROKA_S3_ENDPOINT:-}
+      BROKA_S3_REGION: ${BROKA_S3_REGION:-}
+      BROKA_S3_BUCKET: ${BROKA_S3_BUCKET:-}
+      BROKA_S3_ID: ${BROKA_S3_ID:-}
+      BROKA_S3_SECRET: ${BROKA_S3_SECRET:-}
+      BROKA_CDN_ORIGIN: ${BROKA_CDN_ORIGIN:-}
+      BROKA_CDN_KEY: ${BROKA_CDN_KEY:-}
+      BROKA_LAB_URL: ${BROKA_LAB_URL:-}
+      BROKA_TRUSTED_PROXIES: ${BROKA_TRUSTED_PROXIES:-}
+      BROKA_IDENTITY_KEY: ${BROKA_IDENTITY_KEY:-}
+      BROKA_BLOG_ENDPOINT: ${BROKA_BLOG_ENDPOINT:-}
+      BROKA_SYNC_KEY: ${BROKA_SYNC_KEY:-}
+      BROKA_MFA_KEY: ${BROKA_MFA_KEY:-}
+      BROKA_BOT_ID: ${BROKA_BOT_ID:-}
+      BROKA_BOT_TOKEN: ${BROKA_BOT_TOKEN:-}
+      BROKA_SMTP_ADDR: ${BROKA_SMTP_ADDR:-}
+      BROKA_SMTP_USER: ${BROKA_SMTP_USER:-}
+      BROKA_SMTP_PASSWORD: ${BROKA_SMTP_PASSWORD:-}
+      BROKA_SMTP_FROM: ${BROKA_SMTP_FROM:-}
+      BROKA_TG_SECRET: ${BROKA_TG_SECRET:-}
+      BROKA_TG_CHAT: ${BROKA_TG_CHAT:-}
+      BROKA_TG_SENDER: ${BROKA_TG_SENDER:-}
+      BROKA_TG_CATEGORY: ${BROKA_TG_CATEGORY:-}
+      BROKA_PLUGINS: ${BROKA_PLUGINS:-}
+volumes:
+  data:

@@ -1,0 +1,77 @@
+{{define "feed"}}{{$e:=.L}}
+{{if and .Home .FreshFeed}}
+<section class="panel launch">
+ {{if not .Config.hide_banner}}<div class="hero"><h1>{{T $e .Config.welcome_fa .Config.welcome_en}}</h1><p>{{T $e .Config.intro_fa .Config.intro_en}}</p></div>{{end}}
+ <div class="launch-body">
+ <span class="launch-icon">{{ico "messages-square"}}</span>
+ {{if .Cats}}
+ <h2>{{T $e "هنوز گفتگویی منتشر نشده است" "No discussions yet"}}</h2>
+ {{if not .Config.readonly}}<a class="btn" href="/new">{{ico "plus"}}{{T $e "شروع اولین گفتگو" "Start the first discussion"}}</a>{{end}}
+ {{else if .Admin}}
+ <h2>{{T $e "اولین انجمن را بسازید" "Create your first forum"}}</h2>
+ <p>{{T $e "نام انجمن و سطح دسترسی آن را تعیین کنید تا اعضا بتوانند گفتگو را شروع کنند." "Choose a name and access level so members can start discussions."}}</p>
+ <div class="inline"><a class="btn" href="/admin?section=categories#add-category">{{ico "plus"}}{{T $e "ساخت انجمن" "Create forum"}}</a><a class="btn alt" href="/admin?section=studio">{{ico "settings"}}{{T $e "تنظیمات سایت" "Site settings"}}</a></div>
+ {{else}}
+ <h2>{{T $e "هنوز گفتگویی برای نمایش وجود ندارد" "No discussions to show yet"}}</h2>
+ <p>{{T $e "گفتگوهای منتشرشده در این صفحه قرار می‌گیرند." "New discussions will appear here."}}</p>
+ {{if not .UID}}<a class="btn" href="/login">{{ico "user-round"}}{{T $e "ورود به حساب" "Sign in"}}</a>{{end}}
+ {{end}}</div>
+</section>
+{{else}}
+{{if .Home}}{{if not .Config.hide_banner}}
+<section class="hero">
+<h1>{{T $e .Config.welcome_fa .Config.welcome_en}}</h1>
+<p>{{T $e .Config.intro_fa .Config.intro_en}}</p>
+<a class="btn" href="/new">{{ico "plus"}}{{T $e "شروع گفتگو" "New discussion"}}</a>
+</section>{{else}}<div class="heading"><h1>{{.Site}}</h1><a href="/new" class="btn">{{T $e "شروع گفتگو" "New discussion"}}</a></div>{{end}}
+{{else}}<div class="heading"><h1>{{.Title}}</h1><a class="btn" href="/new?category={{.CatID}}">{{ico "plus"}}{{T $e "شروع گفتگو" "New discussion"}}</a></div>{{end}}
+{{if and .UID .Category}}<form action="/subscribe/{{.CatID}}" method="post">{{template "csrf" .}}<button class="link">{{ico "bell"}}{{if .Subscribed}}{{T $e "لغو دنبال کردن انجمن" "Unwatch forum"}}{{else}}{{T $e "دنبال کردن انجمن" "Watch this forum"}}{{end}}</button></form>{{end}}
+{{template "ext-search-advanced" .}}
+{{template "ext-activity-save" .}}
+<div class="tabs">
+<div class="tablinks">
+<a class="{{if or (not .Tab) (eq .Tab "new")}}chosen{{end}}" href="{{url .Here "tab" ""}}">{{ico "clock-3"}}{{T $e "تازه‌ترین" "Latest"}}</a>
+<a class="{{if eq .Tab "hot"}}chosen{{end}}" href="{{url .Here "tab" "hot"}}">{{ico "trending-up"}}{{T $e "محبوب" "Popular"}}</a>
+<a class="{{if eq .Tab "unanswered"}}chosen{{end}}" href="{{url .Here "tab" "unanswered"}}">{{ico "message-circle-question-mark"}}{{T $e "بی‌پاسخ" "Unanswered"}}</a>
+<a class="{{if eq .Tab "solved"}}chosen{{end}}" href="{{url .Here "tab" "solved"}}">{{ico "circle-check"}}{{T $e "حل‌شده" "Solved"}}</a>
+</div>
+<details class="drop filters"><summary title="{{T $e "فیلتر" "Filters"}}" class="{{if or .Period .PollOnly}}on{{end}}">{{ico "sliders-horizontal"}}<span>{{T $e "فیلتر" "Filter"}}</span></summary>
+<div>
+{{if .Features.search}}<button type="button" class="search-more link">{{ico "search"}}{{T $e "جستجوی پیشرفته" "Advanced search"}}</button>{{end}}
+<a href="/?featured=1">{{T $e "برگزیده‌ها" "Featured"}}</a>
+<a href="/?tab=votes">{{T $e "پیشنهادهای برتر" "Top suggestions"}}</a>
+<a href="{{url .Here "period" "day"}}">{{T $e "۲۴ ساعت اخیر" "Past day"}}</a>
+<a href="{{url .Here "period" "week"}}">{{T $e "هفتهٔ اخیر" "Past week"}}</a>
+<a href="{{url .Here "tab" "new"}}">{{T $e "تازه ایجادشده" "Newest topics"}}</a>
+{{template "ext-polls-filter" .}}
+<a href="{{url (url (url .Here "period" "") "poll" "") "tab" ""}}">{{T $e "پاک کردن فیلترها" "Clear filters"}}</a>
+</div></details>
+</div>
+{{if or .Period .PollOnly (eq .Tab "new")}}<div class="pills">{{if .Period}}<a class="pill" href="{{url .Here "period" ""}}">{{if eq .Period "day"}}{{T $e "امروز" "Today"}}{{else}}{{T $e "این هفته" "This week"}}{{end}} ×</a>{{end}}{{if .PollOnly}}<a class="pill" href="{{url .Here "poll" ""}}">{{T $e "نظرسنجی" "Poll"}} ×</a>{{end}}{{if eq .Tab "new"}}<a class="pill" href="{{url .Here "tab" ""}}">{{T $e "تازه ایجادشده" "Newest"}} ×</a>{{end}}</div>{{end}}
+{{template "topics" .}}
+{{template "pagination" .}}
+{{end}}{{end}}
+{{define "topics"}}{{$e:=.L}}
+<div class="feed panel">
+{{range .Topics}}
+<article class="topic">
+<a class="avlink" aria-label="{{.name}}" href="/u/{{.uid}}">{{template "avatar" .}}</a>
+<div class="topicbody">
+<h3>{{if .featured}}<span class="yellow" title="{{T $e "برگزیده" "Featured"}}">★</span>{{end}}{{if .pinned}}<span title="{{T $e "سنجاق‌شده" "Pinned"}}" class="pinned">{{ico "pin"}}</span>{{end}}{{if .answer}}<span class="solved" title="{{T $e "حل‌شده" "Solved"}}">{{ico "circle-check"}}</span>{{end}}{{if .locked}}{{ico "lock-keyhole"}}{{end}}<a href="/t/{{.id}}" dir="auto">{{.title}}</a></h3>
+<div class="meta">
+{{if .prefix}}<span class="kind">{{.prefix}}</span>{{end}}{{if and .kind (ne .kind "discussion")}}<span class="on">{{template "kind" (list .kind $e)}}{{if eq .kind "suggestion"}} · {{N $e .score}}{{end}}</span>{{end}}
+<a class="category {{.color}}" href="/?category={{.cid}}"><i></i>{{T $e .fa .en}}</a><em></em><a href="/u/{{.uid}}">{{.name}}</a><em></em><time title="{{$e.Stamp .active}}">{{ago $e .active}}</time>{{if .unread}}<a class="on" href="/p/{{.unread}}">{{T $e "اولین پاسخ جدید" "First unread"}}</a>{{end}}
+</div>
+</div>
+<div class="stats"><span title="{{T $e "پاسخ" "Replies"}}">{{ico "message-square"}}{{N $e .replies}}</span><span title="{{T $e "بازدید" "Views"}}">{{ico "eye"}}<bdi>{{compact $e .views}}</bdi></span></div>
+{{if and $.Features.bookmarks $.UID}}<form method="post" action="/t/{{.id}}/action">{{template "csrf" $}}<button name="action" value="bookmark" class="plain save {{if .saved}}on{{end}}" aria-label="{{T $e "نشان کردن" "Bookmark"}}">{{ico "bookmark"}}</button></form>{{end}}
+</article>
+{{else}}{{template "empty" .}}{{end}}
+</div>
+{{end}}
+{{define "ext-discovery-rail"}}{{end}}
+{{define "ext-sponsor-banner"}}{{end}}
+
+{{define "ext-polls-filter"}}{{end}}
+
+{{define "ext-activity-save"}}{{end}}

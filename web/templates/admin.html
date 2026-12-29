@@ -1,0 +1,57 @@
+{{define "admin"}}{{$e:=.L}}
+<div class="stack">
+<div class="heading"><h1>{{.Title}}</h1><a href="/admin?section=reports" class="btn alt">{{ico "flag"}}{{T $e "صف نظارت" "Moderation queue"}}</a></div>
+<div class="dash-metrics">
+<span><b>{{N $e .Counts.members}}</b> {{T $e "عضو" "members"}}</span><span><b>{{N $e .Counts.topics}}</b> {{T $e "گفتگو" "topics"}}</span><span><b>{{N $e .Counts.posts}}</b> {{T $e "پست" "posts"}}</span><span><b>{{N $e .Counts.reports}}</b> {{T $e "گزارش باز" "open reports"}}</span>
+</div>
+{{if eq .Section "content"}}{{template "editorial" .}}{{else if eq .Section "overview"}}{{template "dashboard" .}}{{else if eq .Section "extensions"}}{{template "extension-panel" .}}{{else if eq .Section "interface"}}{{template "interface" .}}{{else if eq .Section "studio"}}{{template "studio" .}}{{else if eq .Section "batch"}}{{template "batch" .}}{{else if eq .Section "teams"}}{{template "teams" .}}{{else if eq .Section "reports"}}{{template "queue" .}}
+<h2>{{T $e "گزارش‌های باز" "Open reports"}}</h2>
+{{range .Reports}}<div class="panel box stack"><a class="link" href="/p/{{.pid}}">{{.title}}</a><small>{{clip .body 300}}</small><p>{{.name}} · {{.reason}}</p>
+<form action="/admin" method="post">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><button name="action" value="close" class="btn">{{T $e "بستن گزارش" "Close report"}}</button></form></div>{{else}}{{template "empty" $}}{{end}}
+<h2>{{T $e "محتوای پنهان" "Hidden content"}}</h2>
+{{range .Removed}}<form class="panel box inline" action="/admin" method="post">{{template "csrf" $}}{{.title}}<input type="hidden" name="id" value="{{.id}}"><button name="action" value="restore" class="btn">{{T $e "بازیابی" "Restore"}}</button></form>{{end}}
+{{range .RemovedPosts}}<form class="panel box inline" action="/admin" method="post">{{template "csrf" $}}{{.body}}<input type="hidden" name="id" value="{{.id}}"><button name="action" value="restore-post" class="btn">{{T $e "بازیابی" "Restore"}}</button></form>{{end}}
+{{else if eq .Section "logs"}}
+{{range .Logs}}<div class="panel box inline">{{.name}} <bdi>{{.action}} #{{.target}}</bdi> <small>{{$e.Stamp .at}}</small></div>{{else}}{{template "empty" $}}{{end}}
+{{else if eq .Section "settings"}}<form class="panel box stack" method="post" action="/admin">{{template "csrf" .}}
+<label class="inline"><input type="checkbox" name="signup" {{if .Config.signup}}checked{{end}}>{{T $e "عضویت آزاد" "Open registration"}}</label>
+<label class="inline"><input type="checkbox" name="readonly" {{if .Config.readonly}}checked{{end}}>{{T $e "حالت فقط خواندنی" "Read-only mode"}}</label>
+<label>{{T $e "اطلاعیهٔ سراسری" "Site notice"}}<textarea name="notice" maxlength="400">{{.Config.notice}}</textarea></label>
+<button name="action" value="config" class="btn">{{T $e "ذخیره" "Save"}}</button></form>
+{{template "policy" .}}{{template "custom" .}}{{else if eq .Section "users"}}
+<form class="inline"><input type="hidden" name="section" value="users"><input name="q" value="{{.Query}}" placeholder="{{T $e "نام یا ایمیل" "Name or email"}}"><button class="btn">{{ico "search"}}</button></form>
+{{range .Users}}{{$u:=.}}<form class="panel box inline" method="post" action="/admin">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}">{{template "avatar" .}}<strong><a href="/u/{{.id}}">{{.name}}</a></strong><small>{{.email}}</small>
+{{if ne .id $.UID}}<select name="role">{{range list "member" "mod" "admin" "bot"}}<option {{if eq $u.role .}}selected{{end}} value="{{.}}">{{template "role" (list . $e)}}</option>{{end}}</select>
+<label class="inline"><input type="checkbox" name="banned" {{if .banned}}checked{{end}}>{{T $e "مسدود" "Banned"}}</label><button name="action" value="user" class="btn alt">{{T $e "ذخیره و لغو نشست‌ها" "Save and revoke sessions"}}</button>{{end}}</form>
+{{if eq .role "member"}}<details class="panel box"><summary class="danger">{{T $e "پاک‌سازی هرزنامه‌های" "Clean up spam by"}} {{.name}}</summary>
+<form class="stack" action="/admin" method="post">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><p>{{T $e "حساب مسدود و نوشته‌های منتشرشده در بازهٔ انتخابی پنهان می‌شوند. پنهان کردن گفتگوی کاربر، پاسخ‌های دیگران در آن گفتگو را هم از دید خارج می‌کند." "This bans the member and hides published content in the selected window, including discussions they started and all replies to those discussions."}}</p>
+<select name="days"><option value="1">{{T $e "۲۴ ساعت" "24 hours"}}</option><option value="7">{{T $e "هفت روز" "Seven days"}}</option><option value="30">{{T $e "سی روز" "30 days"}}</option></select>
+<label>{{T $e "برای تأیید نام کاربر را بنویسید" "Type the member’s name to confirm"}}<input name="confirm" required autocomplete="off"></label>
+<button name="action" value="clean-spam" class="btn alt">{{T $e "مسدود و پنهان کن" "Ban and hide"}}</button></form></details>{{end}}{{end}}
+{{template "pagination" .}}
+{{if .Batches}}<h3>{{T $e "بازیابی نوشته‌ها، بدون رفع مسدودی حساب" "Restore posts and keep the account banned"}}</h3>{{range .Batches}}<form method="post" action="/admin" class="inline panel box">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><b>{{.name}}</b><small><time title="{{$e.Stamp .created}}">{{ago $e .created}}</time> · {{N $e .n}}</b> {{T $e "گفتگو" "topics"}} · {{N $e .m}} {{T $e "پاسخ" "replies"}}</small><button name="action" class="btn alt" value="undo-spam">{{T $e "بازگردانی" "Restore"}}</button></form>{{end}}{{end}}
+{{else if eq .Section "categories"}}
+<h2>{{T $e "انجمن جدید" "New forum"}}</h2>
+<form id="add-category" class="panel box inline" method="post" action="/admin">{{template "csrf" .}}<input name="fa" required placeholder="نام فارسی"><input name="en" required placeholder="English name"><input type="hidden" name="position" value="100"><input type="hidden" name="icon" value="messages-square"><input type="hidden" name="color" value="blue"><select name="access"><option value="0">{{T $e "عمومی" "Public"}}</option><option value="1">{{T $e "اعضا" "Members"}}</option><option value="2">{{T $e "مدیران" "Staff"}}</option></select><button name="action" value="category" class="btn">{{T $e "ایجاد" "Create"}}</button></form>
+{{range .Cats}}{{$c:=.}}
+<form class="panel box inline" method="post" action="/admin">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}">
+<span class="{{.color}}">{{ico .icon}}</span><input name="fa" value="{{.fa}}" required><input name="en" value="{{.en}}" required>
+<label>{{T $e "جایگاه" "Order"}}<input type="number" min="0" max="100000" name="position" value="{{.position}}"></label>
+<select name="access"><option value="0">{{T $e "عمومی" "Public"}}</option><option value="1" {{if eq .access 1}}selected{{end}}>{{T $e "اعضا" "Members"}}</option><option value="2" {{if eq .access 2}}selected{{end}}>{{T $e "مدیران" "Staff"}}</option></select>
+<select name="icon">{{range $.Icons}}<option {{if eq $c.icon .}}selected{{end}}>{{.}}</option>{{end}}</select>
+<select name="color">{{range $.Colors}}<option {{if eq $c.color .}}selected{{end}}>{{.}}</option>{{end}}</select>
+<label>{{T $e "زیرمجموعهٔ" "Parent"}}<select name="parent"><option value="0">{{T $e "سطح اول" "Root"}}</option>{{range $.Cats}}{{if ne .id $c.id}}<option value="{{.id}}" {{if eq .id $c.parent}}selected{{end}}>{{T $e .fa .en}}</option>{{end}}{{end}}</select></label>
+ <label>{{T $e "محدودیت خواندن" "Restrict reading"}}<select name="readers"><option value="0">{{T $e "بدون گروه" "No group"}}</option>{{range $.Teams}}<option value="{{.id}}" {{if eq .id $c.readers}}selected{{end}}>{{.name}}</option>{{end}}</select></label>
+ <label>{{T $e "محدودیت نوشتن" "Restrict writing"}}<select name="writers"><option value="0">{{T $e "بدون گروه" "No group"}}</option>{{range $.Teams}}<option value="{{.id}}" {{if eq .id $c.writers}}selected{{end}}>{{.name}}</option>{{end}}</select></label>
+ <label class="inline"><input name="archived" type="checkbox" {{if .archived}}checked{{end}}>{{T $e "فقط خواندنی" "Archived"}}</label><button name="action" value="category" class="btn">{{T $e "ذخیره" "Save"}}</button></form>{{end}}
+{{else if eq .Section "plugins"}}
+<h2>{{T $e "اتصال‌ها و افزونه‌ها" "Integrations"}}</h2>
+{{range .Plugins}}<form class="panel box stack" action="/admin" method="post">{{template "csrf" $}}<input type="hidden" name="plugin" value="{{.name}}"><strong>{{.name}} · {{.kind}}</strong>
+<small>{{N $e .pending}} {{T $e "در صف" "queued"}} · {{N $e .failed}} {{T $e "خطا" "failed"}} · {{N $e .sent}} {{T $e "ارسال موفق" "sent"}}</small>
+<button name="action" class="btn" value="plugin">{{if .enabled}}{{T $e "غیرفعال کردن" "Disable"}}{{else}}{{T $e "فعال کردن" "Enable"}}{{end}}</button>
+{{if .failed}}<button name="action" class="btn alt" value="retry">{{T $e "ارسال مجدد" "Retry failed"}}</button>{{end}}</form>
+{{else}}<div class="panel box">{{T $e "برای نصب اتصال، فهرست افزونه‌ها را با متغیر BROKA_PLUGINS روی سرور تنظیم کنید." "Configure BROKA_PLUGINS on the server to install integrations."}}</div>{{end}}
+<h2>{{T $e "گزارش مهاجرت داده‌ها" "Import totals"}}</h2>
+{{range .Transfers}}<div class="panel box inline">{{.source}} · {{.kind}} · {{N $e .n}}</div>{{else}}{{template "empty" $}}{{end}}
+{{end}}
+</div>{{end}}

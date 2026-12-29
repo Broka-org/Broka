@@ -1,0 +1,61 @@
+{{define "policy"}}{{$e:=.L}}
+<form class="panel box stack" method="post" action="/admin">{{template "csrf" .}}
+<h2>{{T $e "مقابله با هرزنامه و کنترل انتشار" "Anti-spam and approval"}}</h2>
+<label>{{T $e "پیش از انتشار" "Require approval"}}<select name="mode"><option value="off">{{T $e "تأیید لازم نیست" "Off"}}</option><option value="first" {{if eq .Config.review_mode "first"}}selected{{end}}>{{T $e "تا تأیید اولین پست" "Until first approved post"}}</option><option value="all" {{if eq .Config.review_mode "all"}}selected{{end}}>{{T $e "همهٔ نوشته‌های جدید" "All new posts"}}</option></select></label>
+<label>{{T $e "عبارت‌های ممنوع، هر سطر یک مورد" "Blocked phrases, one per line"}}<textarea name="blocked" maxlength="4000">{{.Config.blocked_words}}</textarea></label>
+{{if .EmailRecovery}}<label class="inline"><input name="require_email" type="checkbox" {{if .Config.require_email}}checked{{end}}>{{T $e "تأیید ایمیل پیش از ارسال" "Require verified email before posting"}}</label>{{end}}
+<h2>{{T $e "ظاهر" "Appearance"}}</h2>
+<input type="hidden" name="accent" value="{{.Config.accent}}">
+{{template "ext-sponsor-fields" .}}
+<button class="btn" name="action" value="policy">{{T $e "اعمال تنظیمات" "Apply changes"}}</button></form>{{end}}
+{{define "teams"}}{{$e:=.L}}
+<h2>{{T $e "گروه‌های دسترسی" "Access groups"}}</h2>
+<form method="post" class="panel box stack" action="/admin">{{template "csrf" .}}
+<div class="cards"><label>{{T $e "نام گروه" "Group name"}}<input name="name" required maxlength="50"></label>
+{{template "ext-memberships-price" .}}</div><button class="btn" name="action" value="team">{{T $e "ایجاد گروه" "Create group"}}</button></form>
+{{if .Teams}}
+<form class="panel box stack" method="post" action="/admin">{{template "csrf" .}}
+<h2>{{T $e "افزودن عضو" "Grant access"}}</h2>
+<div class="cards"><label>{{T $e "گروه" "Group"}}<select name="team">{{range .Teams}}<option value="{{.id}}">{{.name}}</option>{{end}}</select></label>
+<label>{{T $e "نام کاربر" "Member name"}}<input name="name" required></label>
+<label>{{T $e "مدت به روز، صفر برای دائمی" "Days, zero for permanent"}}<input name="days" type="number" min="0" max="3650" value="0"></label></div><button class="btn" name="action" value="grant">{{T $e "اعمال دسترسی" "Grant"}}</button></form>
+{{range .Memberships}}<form action="/admin" class="panel box inline" method="post">{{template "csrf" $}}<input name="id" type="hidden" value="{{.uid}}"><input name="team" type="hidden" value="{{.team}}"><b>{{.name}}</b> · {{.team_name}} {{if .expires}}<small>{{$e.Date .expires}}</small>{{end}}<button name="action" value="remove" class="link danger">{{T $e "لغو" "Revoke"}}</button></form>{{end}}{{end}}{{end}}
+{{define "queue"}}{{$e:=.L}}
+<h2>{{T $e "منتظر تأیید" "Approval queue"}}</h2>
+{{range .Queue}}<article class="panel box stack"><div class="inline"><strong>{{.title}}</strong> · {{.name}} <small><time title="{{$e.Stamp .created}}">{{ago $e .created}}</time></small></div><div class="rich" dir="auto">{{markdown .body}}</div>
+{{if .attached}}<img class="attachment" src="/image/{{.id}}" alt="">{{end}}{{range .media}}<img class="attachment" src="/media/{{.}}" alt="">{{end}}
+<form class="inline" method="post" action="/admin">{{template "csrf" $}}<input name="id" type="hidden" value="{{.id}}"><button name="action" class="btn" value="approve">{{T $e "تأیید و انتشار" "Approve"}}</button><button name="action" value="reject" class="link danger">{{T $e "رد" "Reject"}}</button></form></article>{{else}}<small>{{T $e "هیچ نوشته‌ای در انتظار بررسی نیست." "No pending posts."}}</small>{{end}}{{end}}
+{{define "batch"}}{{$e:=.L}}
+<form class="inline"><input type="hidden" name="section" value="batch"><input name="q" value="{{.Query}}" placeholder="{{T $e "عنوان گفتگو" "Topic title"}}"><button class="btn">{{ico "search"}}</button></form>
+<form method="post" action="/admin" class="panel box stack">{{template "csrf" .}}
+<div class="inline"><select name="op"><option value="lock">{{T $e "قفل" "Lock"}}</option><option value="unlock">{{T $e "باز کردن" "Unlock"}}</option><option value="pin">{{T $e "سنجاق" "Pin"}}</option><option value="unpin">{{T $e "برداشتن سنجاق" "Unpin"}}</option><option value="hide">{{T $e "پنهان‌سازی" "Hide"}}</option><option value="move">{{T $e "انتقال" "Move"}}</option></select><select name="target"><option value="0">{{T $e "مقصد برای انتقال" "Move destination"}}</option>{{range .Cats}}<option value="{{.id}}">{{T $e .fa .en}}</option>{{end}}</select><button class="btn" name="action" value="batch">{{T $e "اعمال روی انتخاب‌ها" "Apply to selected"}}</button></div>
+{{range .Batch}}<label class="inline"><input type="checkbox" name="topic" value="{{.id}}">{{if .pinned}}{{ico "pin"}}{{end}}{{if .locked}}{{ico "lock-keyhole"}}{{end}}{{.title}}</label>{{end}}</form>
+{{template "pagination" .}}{{end}}
+{{define "custom"}}{{$e:=.L}}
+<section class="panel box stack"><h2>{{T $e "پوسته و چیدمان" "Style and layout"}}</h2>
+<form class="stack" method="post" action="/admin">{{template "csrf" .}}
+<div class="cards">
+<label>{{T $e "رنگ" "Accent"}}<select name="accent">{{range list "purple" "blue" "teal" "rose"}}<option {{if eq $.Config.accent .}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label>{{T $e "تراکم" "Density"}}<select name="density"><option value="normal">{{T $e "معمولی" "Normal"}}</option><option value="compact" {{if eq .Config.density "compact"}}selected{{end}}>{{T $e "فشرده" "Compact"}}</option></select></label>
+<label>{{T $e "گوشه‌ها" "Corners"}}<select name="corners"><option value="round">{{T $e "گرد" "Round"}}</option><option value="square" {{if eq .Config.corners "square"}}selected{{end}}>{{T $e "مستقیم" "Square"}}</option></select></label></div>
+<details><summary>{{T $e "درون‌ریزی پوسته" "Import style"}}</summary><label>{{T $e "متن JSON را برای جایگزینی تنظیمات بالا وارد کنید." "Paste JSON to override the choices above."}}<textarea dir="ltr" maxlength="2048" name="style"></textarea></label></details>
+<div class="inline"><button name="action" value="style" class="btn">{{T $e "اعمال پوسته" "Apply style"}}</button><a class="link" href="/admin/style">{{T $e "دریافت فایل پوسته" "Export style file"}}</a></div></form></section>
+<section class="panel box stack"><h2>{{T $e "پرسش ضد هرزنامهٔ عضویت" "Registration question"}}</h2>
+<small>{{T $e "برای غیرفعال کردن هر سه فیلد را خالی بگذارید. پاسخ باید در هر دو زبان یکسان باشد." "Clear all three fields to disable. Use an answer that works in both languages."}}</small>
+<form class="stack" method="post" action="/admin">{{template "csrf" .}}
+<label>فارسی<input name="fa" value="{{.Config.challenge_fa}}" maxlength="180"></label>
+<label>English<input name="en" dir="ltr" value="{{.Config.challenge_en}}" maxlength="180"></label>
+<label>{{T $e "پاسخ" "Answer"}}<input name="answer" maxlength="80" value="{{.Config.answer}}"></label>
+<button name="action" class="btn" value="challenge">{{T $e "ذخیره" "Save"}}</button></form></section>
+<section class="panel box stack"><h2>{{T $e "فیلدهای عمومی پروفایل" "Public profile fields"}}</h2>
+<form class="inline" method="post" action="/admin">{{template "csrf" .}}
+<input name="fa" required maxlength="50" placeholder="عنوان فارسی"><input name="en" required maxlength="50" placeholder="English title"><button name="action" class="btn" value="attribute">{{T $e "افزودن فیلد" "Add field"}}</button></form>
+{{range .Fields}}<form class="inline" method="post" action="/admin">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><b>{{.fa}} · {{.en}}</b><button class="link" name="action" value="toggle-field">{{if .enabled}}{{T $e "غیرفعال کردن" "Disable"}}{{else}}{{T $e "فعال کردن" "Enable"}}{{end}}</button></form>{{end}}</section>
+{{template "ext-reactions-admin" .}}
+{{end}}
+
+{{define "ext-reactions-admin"}}{{end}}
+
+{{define "ext-memberships-price"}}{{end}}
+
+{{define "ext-sponsor-fields"}}{{end}}

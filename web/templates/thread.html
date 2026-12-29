@@ -1,0 +1,88 @@
+{{define "editor"}}{{$e:=.L}}
+<div class="editor stack">
+<div class="inline"><strong>{{T $e "متن پیام" "Message"}}</strong><button class="plain" type="button" data-bold aria-label="Bold">{{ico "bold"}}</button><button class="plain" type="button" data-code aria-label="Code">{{ico "code-xml"}}</button><button class="plain" type="button" data-wrap="*" aria-label="Italic"><i>I</i></button>
+<button class="plain" type="button" data-wrap="~~" aria-label="Strike"><s>S</s></button>
+<button type="button" class="plain" data-wrap="## " aria-label="Heading">H₂</button>
+<button type="button" class="plain" data-wrap="- " aria-label="List">☷</button>
+<button type="button" class="plain" data-wrap="@[" title="{{T $e "نام عضو" "Mention"}}">@</button>
+<button type="button" class="plain" data-wrap="[" title="{{T $e "پیوند" "Link"}}">↗</button>
+<button class="link" type="button" data-preview>{{ico "eye"}}{{T $e "پیش‌نمایش" "Preview"}}</button><small>Markdown</small></div>
+<textarea name="body" data-body dir="auto" rows="7" maxlength="50000" required placeholder="{{T $e "اینجا بنویسید…" "Write your message..."}}"></textarea>
+<div class="rich" data-render hidden></div>
+<label class="inline attach">{{ico "paperclip"}}{{T $e "پیوست تصویر" "Attach image"}}<input type="file" name="picture" multiple accept="image/jpeg,image/png"><small>JPG / PNG · {{T $e "حداکثر ۴ تصویر، مجموعاً ۳ مگابایت" "4 images, 3 MB total"}}</small></label>
+</div>{{end}}
+{{define "compose"}}{{$e:=.L}}
+<div class="heading"><h1>{{.Title}}</h1></div>
+<form action="/topics" method="post" enctype="multipart/form-data" class="panel box stack" data-draft="new-{{.UID}}">
+{{template "csrf" .}}
+<label>{{T $e "عنوان گفتگو" "Title"}}<input name="title" minlength="4" maxlength="180" required {{if .Features.api}}data-suggest{{end}} placeholder="{{T $e "دربارهٔ چه چیزی می‌خواهید صحبت کنید؟" "What would you like to discuss?"}}"></label>
+<div data-matches hidden><small>{{T $e "گفتگوهای مشابه" "Similar discussions"}}</small><div></div></div>
+<div class="cards"><label>{{T $e "انجمن" "Forum"}}<select name="category" required>{{range .Cats}}{{if or (not .archived) $.Staff}}<option value="{{.id}}" {{if eq $.CatID .id}}selected{{end}}>{{T $e .fa .en}}</option>{{end}}{{end}}</select></label>
+<label>{{T $e "برچسب‌ها" "Tags"}}<input name="tags" maxlength="220" placeholder="{{T $e "با ویرگول جدا کنید، حداکثر ۶ مورد" "Separate up to 6 tags with commas"}}"></label></div>
+<div class="cards"><label>{{T $e "نوع محتوا" "Thread type"}}<select name="kind">{{template "kinds" .}}</select></label><label>{{T $e "پیشوند دلخواه" "Optional prefix"}}<input name="prefix" maxlength="24" placeholder="{{T $e "مثلاً راهنما" "e.g. Guide"}}"></label></div>
+<label>{{T $e "مدت باز بودن گفتگو" "Close after"}}<select name="days"><option value="0">{{T $e "بدون محدودیت" "No deadline"}}</option><option value="1">{{T $e "یک روز" "One day"}}</option><option value="7">{{T $e "یک هفته" "One week"}}</option><option value="30">{{T $e "۳۰ روز" "30 days"}}</option></select></label>
+{{template "editor" .}}
+{{template "ext-polls-compose" .}}
+<div class="inline"><button class="btn">{{ico "send"}}{{T $e "انتشار گفتگو" "Publish topic"}}</button><small data-saved></small></div></form>{{end}}
+{{define "thread"}}{{$e:=.L}}{{$t:=.Topic}}
+<div class="stack">
+<div class="crumb"><a href="/">{{T $e "خانه انجمن" "Home"}}</a> / <a href="/?category={{$t.cid}}" class="{{$t.color}}">{{T $e $t.fa $t.en}}</a></div>
+<div class="stack topichead">
+<div class="inline"><span class="kind">{{template "kind" (list $t.kind $e)}}</span>{{if $t.prefix}}<span class="pill">{{$t.prefix}}</span>{{end}}{{if $t.featured}}<span class="yellow">★ {{T $e "برگزیده" "Featured"}}</span>{{end}}{{if $t.closes}}<small>{{T $e "مهلت پاسخ" "Closes"}} <bdi>{{$e.Stamp $t.closes}}</bdi></small>{{end}}</div>
+<h1 dir="auto">{{$t.title}}</h1>
+<div class="inline"><button class="link" data-share>{{ico "send"}}{{T $e "اشتراک‌گذاری" "Share"}}</button>
+{{if eq $t.kind "question"}}<a class="link" href="{{if .ByRating}}/t/{{$t.id}}{{else}}/t/{{$t.id}}?sort=rating{{end}}">{{ico "trending-up"}}{{if .ByRating}}{{T $e "ترتیب زمانی" "Chronological"}}{{else}}{{T $e "پاسخ‌های برتر" "Top answers"}}{{end}}</a>{{end}}</div>
+<div class="inline"><small>{{N $e $t.views}} {{T $e "بازدید" "views"}} · {{N $e $t.replies}} {{T $e "پاسخ" "replies"}}</small>
+{{range $t.tags}}<a class="pill" href="/?tag={{.}}"># {{.}}</a>{{end}}</div>
+{{if .UID}}
+<form class="inline" method="post" action="/t/{{$t.id}}/action">{{template "csrf" .}}
+{{template "ext-bookmarks-save" .}}
+<button class="link {{if $t.watching}}on{{end}}" name="action" value="watch">{{ico "bell"}}{{if $t.watching}}{{T $e "دنبال می‌کنید" "Watching"}}{{else}}{{T $e "دنبال کردن" "Watch"}}{{end}}</button>
+{{if .Staff}}<button class="link" name="action" value="feature">{{if $t.featured}}{{T $e "حذف از برگزیده‌ها" "Unfeature"}}{{else}}{{T $e "برگزیده کردن" "Feature"}}{{end}}</button><button class="link" name="action" value="lock">{{if $t.locked}}{{T $e "باز کردن" "Unlock"}}{{else}}{{T $e "قفل" "Lock"}}{{end}}</button><button class="link" name="action" value="pin">{{if $t.pinned}}{{T $e "برداشتن سنجاق" "Unpin"}}{{else}}{{T $e "سنجاق" "Pin"}}{{end}}</button>
+<button name="action" value="hide" class="link danger" data-confirm>{{T $e "مخفی کردن" "Hide"}}</button>
+<select name="category">{{range .Cats}}<option value="{{.id}}" {{if eq $t.cid .id}}selected{{end}}>{{T $e .fa .en}}</option>{{end}}</select><button class="link" name="action" value="move">{{T $e "انتقال" "Move"}}</button>{{end}}</form>
+{{if or .Staff (eq .UID $t.uid)}}<details><summary class="link">{{ico "pencil"}}{{T $e "ویرایش عنوان" "Rename"}}</summary><form method="post" class="inline" action="/t/{{$t.id}}/action">{{template "csrf" .}}<input name="title" value="{{$t.title}}" required minlength="4" maxlength="180"><button name="action" value="rename" class="btn">{{T $e "ذخیره" "Save"}}</button></form></details>{{end}}{{end}}
+</div>
+{{if .Solution}}<div class="panel box solution"><strong class="teal">{{ico "circle-check"}} {{T $e "پاسخ پذیرفته‌شده" "Accepted answer"}} · {{.Solution.name}}</strong><p dir="auto">{{clip .Solution.body 300}}</p></div>{{end}}
+{{template "ext-polls-form" .}}
+{{range .Posts}}{{$p:=.}}
+<article class="panel box post stack {{if eq $t.answer .id}}solution{{end}}" id="p{{.id}}">
+<div class="inline"><a href="/u/{{.uid}}">{{template "avatar" .}}</a><strong><a href="/u/{{.uid}}">{{.name}}</a></strong><small>{{template "role" (list .role $e)}}</small><small><bdi>{{$e.Stamp .created}}</bdi></small>
+{{if .edited}}<small>{{T $e "ویرایش شده" "Edited"}}</small>{{if or $.Staff (eq $.UID .uid)}}<a class="link" href="/p/{{.id}}/history">{{ico "history"}}</a>{{end}}{{end}}
+{{if eq $t.answer .id}}<span class="teal">{{ico "circle-check"}}</span>{{end}}</div>
+{{if and .ignored (not $.Staff)}}<details><summary class="link">{{T $e "نمایش نوشتهٔ نادیده‌گرفته‌شده" "Show ignored post"}}</summary>{{end}}
+<div class="rich {{if and .root (eq $t.kind "article")}}article-body{{end}}" dir="auto">{{markdown .body}}</div>
+{{if .signature}}<small class="signature" dir="auto">{{.signature}}</small>{{end}}
+{{if and .ignored (not $.Staff)}}</details>{{end}}
+{{if .image}}<img class="attachment" src="/image/{{.id}}" alt="{{T $e "تصویر پیوست" "Attachment"}}" loading="lazy">{{end}}
+{{if or (and (eq $t.kind "suggestion") .root) (and (eq $t.kind "question") (not .root))}}<form class="inline" method="post" action="/p/{{.id}}">{{template "csrf" $}}<input type="hidden" name="action" value="rate">
+{{if and $.CanWrite (ne $.UID .uid)}}<button name="weight" value="1" class="vote {{if eq .rating 1}}on{{end}}">▲</button>{{end}}<b>{{N $e .score}} {{T $e "امتیاز" "points"}}</b>{{if and $.CanWrite (ne $.UID .uid)}}<button name="weight" value="-1" class="vote {{if eq .rating -1}}on{{end}}">▼</button>{{end}}</form>{{end}}
+{{range .media}}<img class="attachment" src="/media/{{.}}" loading="lazy" alt="">{{end}}
+<div class="inline reactions">
+{{if $.UID}}
+<form method="post" action="/p/{{.id}}" class="inline">{{template "csrf" $}}
+<button name="action" value="like" class="link {{if .liked}}pink{{end}}" {{if eq $.UID .uid}}disabled{{end}}>{{ico "heart"}}{{N $e .likes}}</button>
+{{template "ext-reactions-picker" (list $ .)}}
+{{if and (not .root) (or $.Staff (eq $.UID $t.uid))}}<button name="action" value="solve" class="link">{{ico "circle-check"}}{{if eq $t.answer .id}}{{T $e "لغو پذیرش" "Unaccept"}}{{else}}{{T $e "پذیرش پاسخ" "Accept answer"}}{{end}}</button>{{end}}
+{{if and $.Staff (not .root)}}<button class="link danger" data-confirm name="action" value="hide">{{T $e "مخفی کردن" "Hide"}}</button>{{end}}
+</form>
+{{if $.CanWrite}}<button class="link" data-quote>{{ico "quote"}}{{T $e "نقل قول" "Quote"}}</button>{{end}}
+{{if or $.Staff (eq $.UID .uid)}}<details><summary class="link">{{ico "pencil"}}{{T $e "ویرایش" "Edit"}}</summary><form class="stack" method="post" action="/p/{{.id}}">{{template "csrf" $}}<textarea name="body" required rows="6">{{.body}}</textarea><button class="btn" name="action" value="edit">{{T $e "ذخیره" "Save"}}</button></form></details>{{end}}
+{{if ne $.UID .uid}}<details><summary class="link">{{ico "flag"}}{{T $e "گزارش" "Report"}}</summary><form method="post" action="/p/{{.id}}" class="stack">{{template "csrf" $}}<input name="reason" minlength="3" maxlength="500" required placeholder="{{T $e "دلیل گزارش" "Report reason"}}"><button name="action" value="report" class="btn">{{T $e "ارسال به مدیران" "Send report"}}</button></form></details>{{end}}
+{{else}}<span>{{ico "heart"}} {{N $e .likes}}</span>{{end}}
+<a class="link" href="#p{{.id}}">#{{N $e .id}}</a>
+</div></article>{{end}}
+{{template "ext-resources-resource" .}}{{template "ext-related-discussion" .}}<div id="last"></div>{{template "pagination" .}}
+{{if .CanWrite}}<form class="panel box stack" action="/t/{{$t.id}}/reply" method="post" enctype="multipart/form-data" data-draft="reply-{{.UID}}-{{$t.id}}">{{template "csrf" .}}{{template "editor" .}}<div class="inline"><button class="btn">{{ico "send"}}{{T $e "ارسال پاسخ" "Reply"}}</button><small data-saved></small></div></form>
+{{else if not .UID}}<a href="/login?next=/t/{{$t.id}}" class="btn">{{T $e "برای پاسخ وارد شوید" "Sign in to reply"}}</a>
+{{else}}<div class="panel box">{{ico "lock-keyhole"}} {{T $e "ارسال پاسخ بسته است." "Replies are closed."}}</div>{{end}}</div>{{end}}
+
+{{define "ext-related-discussion"}}{{end}}
+
+{{define "ext-reactions-picker"}}{{end}}
+
+{{define "ext-polls-form"}}{{end}}
+
+{{define "ext-bookmarks-save"}}{{end}}
+
+{{define "ext-polls-compose"}}{{end}}

@@ -1,0 +1,71 @@
+{{define "pages"}}{{$e:=.L}}
+{{if eq .View "recover"}}
+<section class="panel box auth stack"><h1>{{.Title}}</h1>
+{{if .Sent}}<p>{{T $e "اگر حساب فعال باشد، پیوند بازیابی به ایمیل شما ارسال می‌شود. اعتبار پیوند ۱۵ دقیقه است." "If the account is active, a link valid for 15 minutes will arrive by email."}}</p>{{end}}
+<form class="stack" id="forgot" method="post" action="/forgot">{{template "csrf" .}}<label>{{T $e "ایمیل" "Email"}}<input type="email" name="email" autocomplete="email" required></label><button class="btn">{{T $e "ارسال پیوند بازیابی" "Email me a link"}}</button></form>
+<form class="stack" hidden id="recover" method="post" action="/recover">{{template "csrf" .}}<input type="hidden" name="token"><label>{{T $e "گذرواژهٔ جدید" "New password"}}<input name="password" type="password" minlength="10" autocomplete="new-password" required></label><button class="btn">{{T $e "ذخیرهٔ گذرواژه" "Set password"}}</button></form>
+<a href="/login">{{T $e "ورود" "Sign in"}}</a></section>
+{{else if or (eq .View "login") (eq .View "register")}}
+<section class="panel box auth">
+<img alt="" src="{{if .Config.logo}}/brand.png{{else}}/static/logo.svg{{end}}" width="56"><h1>{{.Title}}</h1>
+{{if and (eq .View "register") (not .Config.signup)}}<p>{{T $e "عضویت در حال حاضر بسته است." "Registration is currently closed."}}</p>
+{{else}}
+<form class="stack" action="{{.Path}}" method="post">
+{{template "csrf" .}}<input type="hidden" name="next" value="{{.NextURL}}">
+{{if eq .View "register"}}{{if .Config.challenge_fa}}<label>{{T $e .Config.challenge_fa .Config.challenge_en}}<input name="answer" autocomplete="off" maxlength="80" required></label>{{end}}<label>{{T $e "نام نمایشی" "Display name"}}<input name="name" required minlength="2" maxlength="40" autocomplete="nickname"></label>{{end}}
+<label>{{T $e "ایمیل" "Email"}}<input type="email" name="email" autocomplete="username" required dir="ltr"></label>
+<label>{{T $e "گذرواژه" "Password"}}<input type="password" name="password" required minlength="10" maxlength="256" placeholder="{{T $e "حداقل ۱۰ نویسه" "10 characters minimum"}}" autocomplete="{{if eq .View "register"}}new-password{{else}}current-password{{end}}"></label>
+<button class="btn">{{.Title}}</button>
+{{if eq .View "login"}}{{if .EmailRecovery}}<a href="/recover">{{T $e "گذرواژه را فراموش کرده‌اید؟" "Forgot password?"}}</a>{{end}}<a href="/register?next={{.NextURL}}" class="more">{{T $e "حساب ندارید؟ عضو شوید" "Create an account"}}</a>{{else}}<a href="/login?next={{.NextURL}}" class="more">{{T $e "قبلاً عضو شده‌اید؟ وارد شوید" "Already a member? Sign in"}}</a>{{end}}
+</form>
+{{if .LocalOnly}}<p role="status">{{T $e "خروج محلی انجام شد. خروج از سرویس دیگر تأیید نشد." "Signed out locally. Peer sign-out could not be confirmed."}}</p>{{end}}
+{{if and .SSO .Config.sso_reverse (eq .View "login") (not .Me)}}<form class="id-signin" method="post" action="/sso/start">{{template "csrf" .}}<button class="btn alt">{{ico "book-open"}}{{T $e "ورود با بلاگ متصل" "Sign in with linked Blog"}}</button></form>{{end}}
+{{if and .Connect (eq .View "login")}}<form method="post" action="/connect">{{template "csrf" .}}<button class="btn alt">{{T $e "ورود با حساب متصل" "Sign in with linked account"}}</button></form>{{end}}{{end}}</section>
+{{else}}
+<div class="heading"><h1>{{.Title}}</h1>{{if eq .View "members"}}<form class="inline"><input name="q" value="{{.Query}}" placeholder="{{T $e "جستجوی اعضا" "Find a member"}}"><button class="btn alt" aria-label="Search">{{ico "search"}}</button></form>{{end}}</div>
+{{if eq .View "categories"}}
+<div class="cards">{{range .Items}}
+<a href="/?category={{.id}}" class="panel box inline"><span class="bigicon {{.color}}">{{ico .icon}}</span><div><h3>{{T $e .fa .en}} {{if .access}}{{ico "lock-keyhole"}}{{end}}</h3>
+<small>{{N $e .n}} {{T $e "گفتگو" "topics"}} · {{N $e .replies}} {{T $e "پاسخ" "replies"}}</small></div></a>{{end}}</div>
+{{else if eq .View "members"}}
+<div class="cards">{{range .Items}}<a class="panel box inline" href="/u/{{.id}}">{{template "avatar" .}}<div><h3>{{.name}}</h3><small>{{if not $.MessengerOnly}}{{N $e .score}} {{T $e "امتیاز" "points"}} · {{end}}{{template "role" (list .role $e)}}</small></div></a>{{else}}{{template "empty" .}}{{end}}</div>{{template "pagination" .}}
+{{else if eq .View "profile"}}
+<div class="panel box stack">{{with .Profile}}
+<div class="inline">{{template "avatar" .}}<strong>{{template "role" (list .role $e)}}</strong><small>{{T $e "عضو از" "Joined"}} {{$e.Date .joined}}</small></div>
+<p dir="auto">{{.bio}}</p>{{template "profileextra" $}}{{template "ext-player-profile-track" $}}
+{{if eq $.UID .id}}<a class="link" href="/account">{{T $e "ویرایش پروفایل" "Edit profile"}}</a>
+{{else if and $.Features.messenger .mailbox}}<a class="link" href="{{if $.UID}}/messages?to={{.id}}{{else}}/login{{end}}">{{ico "mail"}}{{T $e "ارسال پیام خصوصی" "Send a private message"}}</a>{{end}}
+{{if and (not $.MessengerOnly) .activity_visible}}<a class="link" href="/?author={{.id}}">{{T $e "همه گفتگوها" "All discussions"}}</a>{{end}}{{end}}</div>{{if not .MessengerOnly}}{{template "topics" .}}{{end}}
+{{else if eq .View "account"}}<a class="btn alt" href="/privacy">{{T $e "حریم خصوصی و داده‌ها" "Privacy & data"}}</a> {{if $.Features.player}}<a class="btn alt" href="/sound">{{T $e "رسانه و آهنگ پروفایل" "Media & profile song"}}</a>{{end}}{{if and .MessengerOnly .Admin}}<a class="btn alt" href="/extensions">Broka Hub</a>{{end}}<a href="/display" class="btn alt">{{ico "globe"}}{{T $e "زبان، تقویم و نمایش" "Language, calendar and display"}}</a> <a class="btn alt" href="/security">{{ico "shield"}}{{T $e "امنیت، ورود دومرحله‌ای و دستگاه‌ها" "Security, two-step verification and devices"}}</a><br><br>
+<div class="cards account">
+<form class="panel box stack" method="post" enctype="multipart/form-data" action="/account">
+{{template "csrf" .}}<label>{{T $e "نام نمایشی" "Display name"}}<input name="name" value="{{.Account.name}}" required maxlength="40"></label>
+<label>{{T $e "دربارهٔ من" "About me"}}<textarea name="bio" maxlength="500">{{.Account.bio}}</textarea></label>
+<small>{{T $e "تصویر پروفایل" "Profile photo"}}</small>
+<label>{{T $e "تصویر عمومی دلخواه، حداکثر ۵۱۲ کیلوبایت پس از تبدیل" "Public profile photo, up to 512 KB after conversion"}}<input name="picture" type="file" accept="image/jpeg,image/png"></label>
+<div class="inline faces">{{if gt .Account.avatar 14}}<label><input type="radio" name="avatar" value="{{.Account.avatar}}" checked>{{template "avatar" .Account}}</label>{{end}}{{range avatars}}<label><input type="radio" name="avatar" value="{{.}}" {{if eq . $.Account.avatar}}checked{{end}}>{{if .}}<img class="avatar" alt="" src="/static/people/{{.}}.jpg">{{else}}{{ico "user-round"}}{{end}}</label>{{end}}</div>
+<button class="btn">{{T $e "ذخیرهٔ تغییرات" "Save changes"}}</button></form>
+<form class="panel box stack" method="post" action="/password">{{template "csrf" .}}
+<h3>{{T $e "امنیت حساب" "Account security"}}</h3><small>{{.Account.email}} · {{N $e .Account.devices}} {{T $e "نشست فعال" "active sessions"}}</small>
+<label>{{T $e "گذرواژهٔ فعلی" "Current password"}}<input type="password" name="old" autocomplete="current-password" required></label>
+<label>{{T $e "گذرواژهٔ جدید" "New password"}}<input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
+<button class="btn">{{T $e "تغییر گذرواژه و خروج از سایر دستگاه‌ها" "Update and sign out other sessions"}}</button></form></div>{{template "prefs" .}}
+{{else}}
+<div class="stack">
+{{if ne .View "history"}}<div class="inline">
+{{if not .MessengerOnly}}<a class="btn alt" href="/notifications">{{T $e "اعلان‌ها" "Notifications"}}</a>{{end}}
+{{if $.Features.messenger}}<a class="btn alt" href="/rooms">{{T $e "مکالمه گروهی" "Group chat"}}</a>{{end}}{{if $.Features.messenger}}<a class="btn alt" href="/messages">{{T $e "پیام‌ها" "Messages"}}</a>{{end}}
+<form action="/read" method="post">{{template "csrf" .}}<button class="link">{{ico "check-check"}}{{T $e "خواندن همه" "Mark all read"}}</button></form></div>{{end}}
+{{if eq .View "messages"}}
+{{if .To}}<form class="panel box stack" method="post" action="/messages" data-secure="dm">{{template "csrf" .}}<input type="hidden" name="to" value="{{.To.id}}"><label>{{T $e "پیام به" "Message to"}} {{.To.name}}<textarea data-plain spellcheck="false" autocorrect="off" autocomplete="off" disabled required maxlength="5000"></textarea></label><button class="btn">{{T $e "ارسال" "Send"}}</button></form>
+{{else}}<a class="link" href="/members">{{ico "plus"}}{{T $e "انتخاب عضو برای پیام جدید" "Choose a member to message"}}</a>{{end}}{{end}}
+<div class="stack" data-ms-list>{{range .Items}}
+<article class="panel box stack" {{if eq $.View "messages"}}data-ms-id="{{.id}}"{{end}}>
+<div class="inline">{{if ne $.View "history"}}{{template "avatar" .}}{{end}}
+{{if and (eq $.View "messages") (eq .sender $.UID)}}{{T $e "به" "To"}}{{else if and .unread (ne $.View "history")}}<b class="on">●</b>{{end}}
+<strong>{{.name}}</strong><small><time title="{{$e.Stamp .at}}">{{ago $e .at}}</time></small></div>
+{{if eq $.View "notifications"}}<a href="/t/{{.tid}}">{{if eq .kind "mention"}}{{T $e "از شما نام برد" "Mentioned you"}}{{else if eq .kind "topic"}}{{T $e "موضوع جدیدی ایجاد کرد" "New discussion"}}{{else if eq .kind "like"}}{{T $e "پست شما را پسندید" "Liked your post"}}{{else if eq .kind "solution"}}{{T $e "پاسخ شما را پذیرفت" "Accepted your answer"}}{{else}}{{T $e "پاسخ تازه‌ای نوشت" "Replied"}}{{end}} · {{.title}}</a>
+{{else}}<p dir="auto" class="pre">{{if eq $.View "messages"}}{{template "sealed" (list $ . .sender)}}{{else}}{{.body}}{{end}}</p>{{if eq $.View "messages"}}<a class="link" href="/messages?to={{.other}}">{{T $e "باز کردن مکالمه" "Open conversation"}}</a>{{end}}{{end}}</article>
+{{else}}{{template "empty" $}}{{end}}{{if eq .View "messages"}}{{template "message-cursor" .}}{{end}}</div></div>
+{{end}}{{end}}{{end}}
+{{define "role"}}{{if ne (index . 1).Code "fa"}}{{index . 0}}{{else}}{{$r:=index . 0}}{{if eq $r "member"}}عضو{{else if eq $r "admin"}}مدیر کل{{else if eq $r "mod"}}مدیر انجمن{{else}}بات{{end}}{{end}}{{end}}

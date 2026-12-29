@@ -1,0 +1,102 @@
+{{define "csrf"}}<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="{{.Here}}">{{end}}
+{{define "avatar"}}{{if .avatar}}<img class="avatar" alt="" width="44" height="44" src="{{if gt .avatar 14}}/avatar/{{.avatar}}{{else}}/static/people/{{.avatar}}.jpg{{end}}">{{else}}<span class="avatar letter">{{initial .name}}</span>{{end}}{{end}}
+{{define "pagination"}}{{if or .Next .Prev}}<div class="page-links">{{if .Prev}}<a class="btn alt" rel="prev" href="{{.Prev}}">{{T .L "صفحهٔ قبل" "Previous"}}</a>{{end}}<span>{{N .L .Page}}</span>{{if .Next}}<a class="btn alt" rel="next" href="{{.Next}}">{{T .L "صفحهٔ بعد" "Next"}}</a>{{end}}</div>{{end}}{{end}}
+{{define "empty"}}<div class="empty">{{ico "inbox"}}<p>{{T .L "هنوز چیزی اینجا نیست." "Nothing here yet."}}</p></div>{{end}}
+{{define "base"}}<!DOCTYPE html>
+<html lang="{{.L.Code}}" dir="{{.L.Dir}}" data-layout="{{.L.Layout}}" data-theme-default="{{.L.Theme}}" data-size="{{.L.Size}}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} | {{.Site}}</title><meta name="description" content="{{.Desc}}">
+<meta name="theme-color" content="#10121b">
+{{if not .Index}}<meta name="robots" content="noindex,follow">{{end}}
+<link rel="canonical" href="{{.Canonical}}"><meta property="og:url" content="{{.Canonical}}"><meta property="og:title" content="{{.Title}}"><meta property="og:description" content="{{.Desc}}"><meta property="og:site_name" content="{{.Site}}"><meta property="og:type" content="{{if eq .View "thread"}}article{{else}}website{{end}}">
+{{template "ext-syndication-head" .}}
+<link rel="manifest" href="/static/{{if .MessengerOnly}}messenger{{else}}site{{end}}.webmanifest"><link rel="apple-touch-icon" href="{{if .Config.favicon}}/favicon.png{{else if .Config.logo}}/brand.png{{else}}/static/app192.png{{end}}"><link rel="icon" href="{{if .Config.favicon}}/favicon.png{{else if .Config.logo}}/brand.png{{else}}/static/logo.svg{{end}}">
+<script defer src="/static/app.js?v=5"></script>
+{{if .Schema}}<script type="application/ld+json">{{.Schema}}</script>{{end}}
+{{template "extension-head" .}}{{if .SecureView}}<script defer src="/static/messenger.js"></script>{{end}}</head>
+<body data-messenger="{{.MessengerOnly}}" data-corners="{{.Config.corners}}" data-density="{{.L.Density}}" data-unread="{{.Unread}}" data-accent="{{.L.Accent}}">
+<span id="ui-text" hidden data-text-hide='{{T .L "این محتوا پنهان شود؟" "Hide this content?"}}' data-text-draft='{{T .L "پیش‌نویس روی این دستگاه ذخیره شد" "Draft saved on this device"}}' data-text-preview='{{T .L "پیش‌نمایش در دسترس نیست" "Preview unavailable"}}' data-text-copied='{{T .L "پیوند کپی شد" "Copied"}}' data-text-link='{{T .L "پیوند" "Link"}}' data-text-notify='{{T .L "مجوز اعلان را بررسی کنید" "Check notifications permission"}}' data-text-close='{{T .L "بستن" "Close"}}' data-text-prev='{{T .L "قبلی" "Previous"}}' data-text-next='{{T .L "بعدی" "Next"}}' data-text-enlarge='{{T .L "بزرگ‌نمایی تصویر " "Enlarge image "}}'></span>
+{{$e:=.L}}
+<header><div class="wrap headerbar">
+<div class="brandwrap"><button class="plain mobile" data-nav aria-label="{{T $e "فهرست" "Menu"}}">{{ico "menu"}}</button>
+<a class="brand" href="/"><img src="{{if .Config.logo}}/brand.png{{else}}/static/logo.svg{{end}}" width="43" height="43" alt=""><span>{{.Site}}</span></a></div>
+<form class="search" action="{{if .MessengerOnly}}/members{{else}}/{{end}}" role="search">{{ico "search"}}<input name="q" maxlength="100" type="search" aria-label="{{T $e "جستجو" "Search"}}" placeholder="{{if .MessengerOnly}}{{T $e "جستجوی اعضا" "Find a member"}}{{else}}{{T $e "جستجو در گفتگوها، مطالب و برچسب‌ها..." "Search discussions and posts..."}}{{end}}" value="{{if eq .View "feed"}}{{.Query}}{{end}}"><kbd>Ctrl K</kbd></form>
+<div class="tools">
+<button class="plain mobile" data-search aria-label="{{T $e "جستجو" "Search"}}">{{ico "search"}}</button>
+<button class="plain" data-theme title="{{T $e "تغییر پوسته" "Toggle theme"}}" aria-label="Theme">{{ico "sun"}}{{ico "moon"}}</button>
+<details class="drop lang"><summary class="plain" aria-label="{{T $e "زبان" "Language"}}">{{ico "globe"}}<span>{{if eq $e.Code "fa"}}فا{{else}}{{$e.Code}}{{end}}</span>{{ico "chevron-down"}}</summary>
+<div><form method="post" action="/language">{{template "csrf" .}}<input type="hidden" name="backLanguage" value="{{.Return}}">
+{{range $code,$pack:=$e.Languages}}<button type="submit" name="lang" value="{{$code}}" lang="{{$code}}" dir="{{$pack.Dir}}" {{if eq $code $e.Code}}aria-current="true"{{end}}>{{$pack.Name}}</button>{{end}}</form>
+<a href="/display">{{T $e "زبان و نمایش" "Language and display"}}</a></div></details>
+<i class="divider"></i>
+{{if .Me}}
+<a class="plain" href="{{if .MessengerOnly}}/messages{{else}}/notifications{{end}}" aria-label="{{T $e "اعلان‌ها" "Notifications"}}">{{ico "bell"}}{{if .Unread}}<b class="badge">{{N $e .Unread}}</b>{{end}}</a>
+<details class="drop usermenu"><summary>{{template "avatar" .Me}}</summary><div>
+<strong>{{.Me.name}}</strong><a href="/u/{{.UID}}">{{ico "user-round"}}{{T $e "پروفایل" "Profile"}}</a><a href="/privacy">{{ico "lock-keyhole"}}{{T $e "حریم خصوصی" "Privacy"}}</a>{{if .HasPlayer}}{{if $.Features.player}}<a href="/sound">{{ico "music"}}{{T $e "رسانه‌های من" "My media"}}</a>{{end}}{{end}}<a href="/account">{{ico "settings"}}{{T $e "حساب کاربری" "Account"}}</a>
+{{if not .MessengerOnly}}{{if $.Features.memberships}}<a href="/upgrades">{{ico "badge-check"}}{{T $e "عضویت‌ها" "Memberships"}}</a>{{end}}{{end}}<a href="/security">{{ico "shield"}}{{T $e "امنیت" "Security"}}</a>{{if $.Features.messenger}}<a href="/messages">{{ico "mail"}}{{T $e "پیام‌ها" "Messages"}}</a>{{end}}{{if or .Admin (and .Staff (not .MessengerOnly))}}<a href="{{if .MessengerOnly}}/messenger/manage{{else}}/admin{{end}}">{{ico "shield"}}{{T $e "مدیریت" "Administration"}}</a>{{end}}
+<form action="/logout" method="post">{{template "csrf" .}}<button class="link">{{ico "log-out"}}{{T $e "خروج" "Sign out"}}</button></form>
+</div></details>
+{{else}}<a href="/login" class="signin">{{T $e "ورود" "Sign in"}}</a><a class="btn join" href="/register">{{ico "user-round-plus"}}{{T $e "عضویت" "Join"}}</a>{{end}}
+</div></div></header>
+<div class="wrap layout {{if not .ShowRail}}wide{{end}}">
+<div class="scrim" data-nav></div>
+<aside id="navigation">{{if eq .View "admin"}}{{template "controlmenu" .}}{{else}}
+{{if .MessengerOnly}}<nav>
+{{if $.Features.messenger}}<a href="/messages">{{ico "mail"}}{{T $e "دایرکت" "Direct messages"}}</a>{{end}}
+{{if $.Features.messenger}}<a href="/rooms">{{ico "messages-square"}}{{T $e "گروه‌ها" "Groups"}}</a>{{end}}
+{{if .Config.chat_enabled}}{{if $.Features.messenger}}<a href="/chat">{{ico "messages-square"}}{{T $e "چت‌روم" "Live chat"}}</a>{{end}}{{end}}
+<a href="/members">{{ico "users-round"}}{{T $e "اعضا" "Members"}}</a>
+<a href="/display">{{ico "globe"}}{{T $e "زبان و نمایش" "Display"}}</a>
+{{if .Admin}}<a href="/messenger/manage">{{ico "settings"}}{{T $e "مدیریت" "Manage"}}</a>{{end}}</nav>
+{{else}}
+<nav>
+<a href="/" class="{{if .Home}}active{{end}}">{{ico "house"}}{{T $e "خانه انجمن" "Forum home"}}</a>
+{{if and .Config.chat_enabled .UID}}{{if $.Features.messenger}}<a href="/chat" class="{{if eq .View "chat"}}active{{end}}">{{ico "messages-square"}}{{T $e "چت‌روم" "Live chat"}}</a>{{end}}{{end}}
+{{if .BlogURL}}<a href="{{.BlogURL}}/">{{ico "book-open"}}{{T $e "بروکا بلاگ" "Broka Blog"}}</a>{{end}}
+{{if $.Features.activity}}<a href="/activity" class="{{if eq .View "activity"}}active{{end}}">{{ico "trending-up"}}{{T $e "تازه‌های انجمن" "What’s new"}}</a>{{end}}
+<a href="/categories" class="{{if eq .View "categories"}}active{{end}}">{{ico "layout-grid"}}{{T $e "دسته‌بندی‌ها" "Categories"}}</a>
+<a href="/display">{{ico "globe"}}{{T $e "زبان و نمایش" "Language & display"}}</a>
+<a href="/members" class="{{if eq .View "members"}}active{{end}}">{{ico "users-round"}}{{T $e "اعضا" "Members"}}</a>
+{{if $.Features.bookmarks}}<a href="/?filter=saved" class="{{if eq .Filter "saved"}}active{{end}}">{{ico "bookmark"}}{{T $e "نشان‌شده‌ها" "Bookmarks"}}</a>{{end}}
+{{if .Me}}
+<a href="/?filter=mine" class="{{if eq .Filter "mine"}}active{{end}}">{{ico "messages-square"}}{{T $e "گفتگوهای من" "My discussions"}}</a>
+<a href="/?filter=watching" class="{{if eq .Filter "watching"}}active{{end}}">{{ico "bell"}}{{T $e "دنبال‌شده‌ها" "Watching"}}</a>
+{{template "ext-messenger-nav" .}}
+{{if .Staff}}<a href="/admin" class="{{if eq .View "admin"}}active{{end}}">{{ico "shield"}}{{T $e "مدیریت" "Administration"}}</a>{{end}}{{end}}
+</nav>
+{{if .Cats}}<details open class="side-section"><summary>{{T $e "انجمن‌ها" "Forums"}}{{ico "chevron-down"}}</summary>
+<nav>{{range .Cats}}
+<a href="/?category={{.id}}" class="{{if eq $.CatID .id}}active{{end}}"><span class="color {{.color}}">{{ico .icon}}</span>{{if .depth}}↳ {{end}}{{T $e .fa .en}}{{if or (not .public) .archived}}{{ico "lock-keyhole"}}{{end}}</a>
+{{end}}</nav></details>{{end}}
+{{if .Tags}}<details open class="side-section"><summary>{{T $e "برچسب‌های داغ" "Popular tags"}}{{ico "chevron-down"}}</summary><div class="pills">{{range .Tags}}<a class="pill" href="/?tag={{.tag}}"><span>#</span><bdi>{{.tag}}</bdi></a>{{end}}</div></details>{{end}}
+<div class="side-links">{{if $.Features.resources}}<a href="/library">{{T $e "منابع" "Library"}}</a>{{end}}{{if $.Features.gallery}}<a href="/gallery">{{T $e "تصاویر" "Gallery"}}</a>{{end}}</div><div class="side-links">{{if $.Features.syndication}}<a href="/feed.xml">{{ico "rss"}} RSS</a>{{end}}{{template "ext-api-nav" .}}</div>
+{{end}}{{end}}</aside>
+<main>
+{{if and .Me .Config.require_email (not .Me.verified) (not .Staff)}}<a href="/security" class="panel notice on">{{T $e "برای ارسال پیام، ایمیل خود را تأیید کنید" "Verify your email to post"}}</a>{{end}}
+{{if .Queued}}<div class="panel notice">{{ico "clock-3"}}{{T $e "نوشتهٔ شما در صف بررسی مدیران است." "Your post is awaiting approval."}}</div>{{end}}
+{{if .Config.notice}}<div class="panel notice">{{ico "megaphone"}}{{.Config.notice}}</div>{{end}}
+{{if .Config.readonly}}<div class="panel notice">{{ico "lock-keyhole"}}{{T $e "انجمن در حالت فقط خواندنی است." "Posting is paused."}}</div>{{end}}
+{{if .SecureView}}{{template "messenger" .}}{{end}}
+{{if eq .View "sound"}}{{template "ext-player-media-desk" .}}{{else if eq .View "privacy"}}{{template "privacy" .}}{{else if eq .View "extensions"}}{{template "extension-panel" .}}{{else if eq .View "messenger-admin"}}{{template "messenger-admin" .}}{{else if eq .View "display"}}{{template "display" .}}{{else if eq .View "chat"}}{{template "chat" .}}{{else if eq .View "feed"}}{{template "feed" .}}
+{{else if eq .View "upgrades"}}{{template "ext-memberships-upgrades" .}}
+{{else if eq .View "gallery"}}{{template "ext-gallery-gallery" .}}{{else if eq .View "library"}}{{template "ext-resources-library" .}}
+{{else if eq .View "activity"}}{{template "ext-activity-activity" .}}
+{{else if eq .View "rooms"}}{{template "rooms" .}}
+{{else if eq .View "sso"}}{{template "sso-consent" .}}{{else if eq .View "security"}}{{template "security" .}}
+{{else if eq .View "challenge"}}{{template "challenge" .}}
+{{else if eq .View "verify"}}{{template "verify" .}}
+{{else if eq .View "thread"}}{{template "thread" .}}
+{{else if eq .View "admin"}}{{template "admin" .}}
+{{else if eq .View "compose"}}{{template "compose" .}}
+{{else}}{{template "pages" .}}{{end}}
+</main>
+{{if .ShowRail}}{{template "ext-discovery-rail" .}}{{end}}
+</div>
+<footer class="brand-bottom"><span class="broka-credit" lang="fa" dir="rtl"><b>بروکا</b> · توسعه داده شده توسط تایماز</span></footer></body></html>{{end}}
+
+{{define "ext-syndication-head"}}{{end}}
+
+{{define "ext-messenger-nav"}}{{end}}
+
+{{define "ext-api-nav"}}{{end}}

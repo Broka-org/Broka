@@ -1,0 +1,73 @@
+{{define "desk"}}{{$l:=.L}}<div class="stack desk"><div class="heading"><h1>{{.Title}}</h1><div class="inline"><a class="btn" href="{{.P}}/edit">＋ {{T $l "نوشتهٔ تازه" "New post"}}</a><form action="{{.P}}/logout" method="post">{{template "csrf" .}}<button class="link">{{T $l "خروج" "Sign out"}}</button></form></div></div>
+{{if .Admin}}
+{{template "identity-panel" .}}
+<details class="panel box"><summary>{{T $l "تنظیمات انتشار، نمایش و اتصال به فروم" "Site, display and Forum integration"}}</summary>
+<form class="stack" method="post" action="{{.P}}/studio">{{template "csrf" .}}
+<div class="cards">{{with .Config}}
+<label>نام بلاگ<input name="fa" maxlength="42" value="{{.fa}}" required></label><label>Name<input name="en" maxlength="42" value="{{.en}}" required></label>
+<label>توضیح<input name="intro_fa" maxlength="200" value="{{.intro_fa}}" required></label><label>Introduction<input name="intro_en" maxlength="200" value="{{.intro_en}}" required></label></div>
+{{template "ext-comments-settings" (list $l .)}}
+{{if $.Features.bridge}}{{if $.SyncReady}}<label class="inline"><input name="sync" type="checkbox" {{if .sync}}checked{{end}}>{{T $l "همگام‌سازی گفتگوهای انتخابی با" "Sync selected discussions with"}} <bdi>{{$.Forum}}</bdi></label>
+{{else}}<small>{{T $l "اتصال مقاله‌ها به نشانی فروم و کلید BROKA_SYNC_KEY نیاز دارد." "Configure the Forum URL and BROKA_SYNC_KEY to enable article sync."}}</small>{{end}}{{end}}{{end}}
+{{template "options" (list .L .Defaults)}}<button name="action" value="config" class="btn">{{T $l "ذخیرهٔ تنظیمات" "Save preferences"}}</button></form></details>
+<form action="{{.P}}/studio" method="post" enctype="multipart/form-data" class="panel box stack">{{template "csrf" .}}
+<input type="hidden" name="action" value="logo">
+<label>{{T $l "نشان سایت، فایل مربعی PNG یا JPEG از ۳۲ تا ۵۱۲ پیکسل" "Site logo, square PNG or JPEG from 32 to 512 pixels"}}<input type="file" name="logo" accept="image/png,image/jpeg" required></label>
+<div class="inline"><button class="btn">{{T $l "بارگذاری نشان" "Upload logo"}}</button>{{if .Config.logo}}<button name="clear" value="on" formnovalidate class="link">{{T $l "بازگرداندن نشان بروکا" "Restore Broka logo"}}</button>{{end}}</div></form>
+<form action="{{.P}}/studio" method="post" enctype="multipart/form-data" class="panel box stack">{{template "csrf" .}}
+<input type="hidden" name="action" value="favicon">
+<label>{{T $l "فاوآیکون مرورگر، فایل مربعی PNG یا JPEG از ۳۲ تا ۵۱۲ پیکسل" "Site favicon, square PNG or JPEG from 32 to 512 pixels"}}<input type="file" name="favicon" accept="image/png,image/jpeg" required></label>
+<div class="inline"><button class="btn">{{T $l "بارگذاری فاوآیکون" "Upload favicon"}}</button>{{if .Config.favicon}}<button name="clear" value="on" formnovalidate class="link">{{T $l "بازگرداندن فاوآیکون پیش‌فرض" "Restore Broka favicon"}}</button>{{end}}</div></form>
+<details class="panel box"><summary>{{T $l "اعضای تحریریه" "Editorial team"}}</summary>
+<div class="stack">{{range .Writers}}<form method="post" class="inline" action="{{$.P}}/studio">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><b>{{.name}}</b>{{if .admin}}{{T $l "مدیر" "Admin"}}{{else}}<button class="link" name="action" value="toggle">{{if .disabled}}{{T $l "فعال‌سازی" "Enable"}}{{else}}{{T $l "غیرفعال‌سازی" "Disable"}}{{end}}</button>{{end}}</form>{{end}}
+<form method="post" class="stack" action="{{.P}}/studio">{{template "csrf" .}}<div class="cards"><label>{{T $l "نام نویسنده" "Writer name"}}<input name="name" required></label><label>{{T $l "ایمیل" "Email"}}<input name="email" type="email" required></label><label>{{T $l "گذرواژه" "Password"}}<input name="password" type="password" minlength="10" autocomplete="new-password" required></label></div><button name="action" value="writer" class="btn alt">{{T $l "افزودن نویسنده" "Add writer"}}</button></form></div></details>
+{{template "ext-comments-moderate" .}}
+<details class="panel box"><summary>{{T $l "گزارش تغییرات" "Audit log"}}</summary>
+{{range .Audit}}<p>{{.name}} · <bdi>{{.action}} #{{.target}} · {{$l.Stamp .created}}</bdi></p>{{end}}</details>{{end}}
+{{template "identity-account" .}}
+{{template "blog-password" .}}
+{{range .Articles}}<article class="panel box stack"><div class="heading"><h2>{{.title}}</h2>
+<a class="btn alt" href="{{$.P}}/edit?id={{.id}}">{{T $l "ویرایش" "Edit"}}</a></div><div class="inline">
+{{.name}} · {{if not .published}}{{T $l "پیش‌نویس" "Draft"}}{{else if .scheduled}}{{T $l "زمان‌بندی شده" "Scheduled"}} · <bdi>{{$l.Stamp .published}}</bdi>{{else}}<a class="link" href="{{$.P}}/p/{{.slug}}">{{T $l "مشاهده" "View post"}}</a>{{end}}
+{{if and $.Features.bridge (or .discussion .last_error)}}<small>{{if .last_error}}{{T $l "تلاش دوبارهٔ خودکار" "Retry scheduled"}} · {{.last_error}}{{else if .topic}}{{T $l "متصل به فروم" "Linked"}} · {{N $l .replies}}{{else}}{{T $l "در انتظار همگام‌سازی" "Awaiting sync"}}{{end}}</small>
+{{if $.Admin}}<form action="{{$.P}}/studio" method="post">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><button class="link" name="action" value="retry">{{T $l "همگام‌سازی مجدد" "Retry sync"}}</button></form>{{end}}{{end}}</div></article>
+{{else}}<p>{{T $l "با نوشتن اولین مقاله آغاز کنید." "Start by writing your first story."}}</p>{{end}}
+{{template "pager" .}}</div>{{end}}
+
+{{define "edit"}}{{$l:=.L}}{{$a:=.Edit}}
+<div class="desk stack"><div class="heading"><h1>{{.Title}}</h1><a class="link" href="{{.P}}/studio">{{T $l "تحریریه" "Editorial desk"}}</a></div>
+{{if .History}}<details class="panel box"><summary>{{T $l "نسخه‌های قبلی" "Revisions"}}</summary>
+{{range .History}}<p><a class="link" href="{{$.P}}/edit?id={{$a.id}}&amp;version={{.version}}">#{{.version}} · <bdi>{{$l.Stamp .saved}}</bdi></a></p>{{end}}</details>{{end}}
+{{if .Restoring}}<strong>{{T $l "پیش‌نمایش نسخهٔ قبلی. تغییرات پس از ذخیره اعمال می‌شوند." "Viewing an older version. Save to apply."}}</strong>{{end}}
+<form id="write" enctype="multipart/form-data" class="panel box stack" method="post" action="{{.P}}/edit">{{template "csrf" .}}
+{{if $a}}<input type="hidden" name="id" value="{{$a.id}}"><input type="hidden" name="revision" value="{{$a.revision}}">{{end}}
+<label>{{T $l "عنوان" "Title"}}<input required name="title" value="{{if $a}}{{$a.title}}{{end}}" dir="auto" maxlength="180" minlength="2"></label>
+<div class="cards">
+<label>{{T $l "نامک پیوند" "URL slug"}}<input required name="slug" maxlength="120" value="{{if $a}}{{$a.slug}}{{end}}" dir="auto"></label>
+<label>{{T $l "دسته" "Section"}}<input required name="section" value="{{if $a}}{{$a.section}}{{end}}" maxlength="44"></label>
+<label>{{T $l "زبان متن" "Article language"}}<select name="language">{{range $k,$v:=$l.Languages}}<option value="{{$k}}" {{if or (and $a (eq $k $a.language)) (and (not $a) (eq $k $l.Code))}}selected{{end}}>{{$v.Name}}</option>{{end}}</select></label></div>
+<label>{{T $l "چکیده" "Summary"}}<textarea name="summary" required dir="auto" minlength="2" maxlength="420">{{if $a}}{{$a.summary}}{{end}}</textarea></label>
+<label>{{T $l "متن مقاله" "Body"}} · Markdown<textarea name="body" required dir="auto" rows="14" minlength="2" maxlength="100000">{{if $a}}{{$a.body}}{{end}}</textarea></label>
+<div class="inline"><button type="button" class="link" data-preview>{{T $l "پیش‌نمایش" "Preview"}}</button><small id="draft"></small></div><div id="render" hidden class="rich"></div>
+{{if .Restoring}}<input type="hidden" name="restore" value="{{.Restoring}}">{{end}}
+{{if and $a $a.asset}}<img class="wide-photo" src="{{.P}}/cover/{{$a.id}}/{{$a.asset}}" alt=""><label class="inline"><input type="checkbox" name="clearCover">{{T $l "جایگزینی تصویر شخصی با طرح انتخابی" "Replace custom image with selected illustration"}}</label>{{end}}
+<label>{{T $l "تصویر اختصاصی، PNG یا JPEG تا ۳ مگابایت" "Custom cover, PNG or JPEG up to 3 MB"}}<input type="file" name="photo" accept="image/jpeg,image/png"></label>
+<p>{{T $l "تصویر شاخص" "Cover"}}</p><div class="covers">{{range $n:=list 1 2 3 4}}<label><img alt="" src="{{$.P}}/static/cover{{$n}}.svg"><input type="radio" name="cover" value="{{$n}}" {{if or (and (not $a) (eq $n 1)) (and $a (eq $a.cover $n))}}checked{{end}}></label>{{end}}</div>
+<label class="inline"><input type="checkbox" name="featured" {{if and $a $a.featured}}checked{{end}}>{{T $l "نوشتهٔ برگزیده" "Featured story"}}</label>
+{{if and .Features.bridge (or .SyncReady (and $a $a.discussion))}}<label class="inline"><input type="checkbox" name="discussion" {{if and $a $a.discussion}}checked{{end}}>{{T $l "پس از انتشار در فروم گفتگو بساز" "Start a Forum discussion after publishing"}}</label>{{end}}
+<input type="hidden" name="scheduleZone" value="{{$l.Zone}}"><input type="hidden" name="scheduleCalendar" value="{{$l.Calendar}}">
+<label>{{T $l "زمان انتشار" "Scheduled release"}} · <bdi>{{$l.Zone}}</bdi> · {{if eq $l.Calendar "persian"}}{{T $l "هجری شمسی" "Solar Hijri"}} <bdi>YYYY/MM/DD HH:MM</bdi>{{else}}{{T $l "میلادی" "Gregorian"}}{{end}}
+<input name="schedule" {{if eq $l.Calendar "persian"}}type="text" placeholder="1406/01/01 14:30" maxlength="16"{{else}}type="datetime-local"{{end}} dir="ltr" value="{{if $a}}{{$a.schedule}}{{end}}"></label>
+<div class="inline"><button name="publish" class="btn alt" value="draft">{{T $l "ذخیرهٔ پیش‌نویس" "Save draft"}}</button><button name="publish" class="btn alt" value="later">{{T $l "زمان‌بندی" "Schedule"}}</button><button name="publish" class="btn" value="now">{{T $l "انتشار" "Publish"}}</button></div></form></div>{{end}}
+
+{{define "blog-password"}}{{$l:=.L}}{{if not .Me.sso_managed}}<details class="panel box"><summary>{{T $l "تغییر گذرواژه" "Change password"}}</summary><form method="post" class="stack" action="{{.P}}/password">{{template "csrf" .}}
+<label>{{T $l "گذرواژهٔ کنونی" "Current password"}}<input name="current" type="password" autocomplete="current-password" required></label>
+<div class="cards"><label>{{T $l "گذرواژهٔ جدید، حداقل ۱۰ نویسه" "New password, at least 10 characters"}}<input name="next" type="password" autocomplete="new-password" minlength="10" required></label>
+<label>{{T $l "تکرار گذرواژهٔ جدید" "Repeat new password"}}<input name="repeat" type="password" autocomplete="new-password" minlength="10" required></label></div>
+<button class="btn">{{T $l "تغییر و خروج از همهٔ دستگاه‌ها" "Change and sign out everywhere"}}</button></form></details>
+{{end}}
+{{end}}
+
+{{define "ext-comments-moderate"}}{{end}}
+
+{{define "ext-comments-settings"}}{{end}}

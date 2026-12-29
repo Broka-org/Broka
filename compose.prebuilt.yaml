@@ -1,0 +1,5 @@
+services:
+  forum:
+    build:
+      context: .
+      dockerfile: Dockerfile.prebuilt

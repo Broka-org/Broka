@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 456">
+<defs>
+<linearGradient id="sky" x2=".85" y2="1"><stop stop-color="#302778"/><stop offset=".57" stop-color="#7662d4"/><stop offset="1" stop-color="#e7b4f7"/></linearGradient>
+<linearGradient id="m" x1=".25" y1="0" x2=".9" y2="1"><stop stop-color="#c1a3ff"/><stop offset=".62" stop-color="#7059e7"/><stop offset="1" stop-color="#4834c4"/></linearGradient>
+<linearGradient id="n" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffdee"/><stop offset=".6" stop-color="#f9e9ff"/><stop offset="1" stop-color="#b4aeff"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffdefd" stop-opacity=".7"/><stop offset="1" stop-color="#cf8fff" stop-opacity="0"/></radialGradient>
+<pattern id="stars" patternUnits="userSpaceOnUse" width="113" height="94"><circle cx="14" cy="42" r=".9" fill="#ecdbff"/><circle cx="74" cy="17" r="1.5" fill="#f5f0ff"/><circle cx="89" cy="81" r=".7" fill="#fff"/></pattern>
+<path id="chat" d="M68 0H236Q300 0 300 67V141Q300 207 237 207H136L58 251Q48 256 51 243L63 206Q0 205 0 139V66Q0 0 68 0Z"/>
+<path id="s" d="M0-19Q2-2 17 0Q2 2 0 19Q-2 2-17 0Q-2-2 0-19" fill="#fff6c4"/>
+</defs>
+<path fill="url(#sky)" d="M0 0h760v456H0z"/><circle cx="399" cy="217" r="348" fill="url(#glow)"/><path fill="url(#stars)" d="M0 0h760v456H0z"/>
+<g fill="none" stroke="#e4c8ff" opacity=".33" transform="rotate(-21 380 240)"><ellipse cx="380" cy="240" rx="351" ry="126"/><ellipse cx="380" cy="240" rx="374" ry="150"/></g>
+<path fill="#443999" opacity=".45" d="M0 287Q111 310 210 394Q339 485 468 389T760 282V456H0"/>
+<path fill="#392d86" d="M0 341Q102 301 262 429Q469 510 619 380Q698 324 760 330V456H0"/>
+<path fill="#211e59" d="M0 366Q116 334 294 456H0M502 456Q673 371 760 369V456"/>
+<g transform="translate(621 129) rotate(12) scale(-.91 .91)"><use href="#chat" fill="#37267e" y="19"/><use href="#chat" fill="url(#m)" stroke="#d1bcff" stroke-width="3"/><g fill="#ebe2ff"><circle cx="85" cy="103" r="16"/><circle cx="150" cy="103" r="16"/><circle cx="215" cy="103" r="16"/></g></g>
+<g transform="translate(136 128) rotate(-11) scale(.98)"><use href="#chat" fill="#5441a2" y="20"/><use href="#chat" fill="url(#n)" stroke="#fff" stroke-width="3"/><rect x="54" y="62" width="192" height="22" rx="11" fill="#8674ed"/><rect x="54" y="116" width="134" height="22" rx="11" fill="#6552c4"/></g>
+<use href="#s" x="110" y="140"/><use href="#s" x="639" y="276"/><use href="#s" x="458" y="79"/><use href="#s" transform="translate(372 349) scale(.6)"/><circle cx="660" cy="100" r="9" fill="#ffcdab"/><circle cx="102" cy="304" r="12" fill="#d4c3ff"/>
+</svg>

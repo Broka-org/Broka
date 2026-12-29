@@ -1,0 +1,10 @@
+FROM alpine:3.23 AS certs
+FROM scratch
+COPY --from=certs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --chmod=0555 bin/broka bin/blog bin/messenger bin/convert /
+COPY --chmod=0555 locales/ /locales/
+ENV BROKA_LANG_DIR=/locales
+USER 65532:65532
+EXPOSE 3000 3001 3002
+ENTRYPOINT ["/broka"]
+CMD ["serve"]

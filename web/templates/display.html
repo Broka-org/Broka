@@ -1,0 +1,20 @@
+{{define "options"}}{{$l:=index . 0}}{{$v:=index . 1}}
+<div class="cards">
+{{$choice:=$v.Layout}}{{if gt (len .) 2}}{{$choice = index . 2}}{{end}}
+<label>{{T $l "قالب" "Layout"}}<select name="layout">{{if gt (len .) 2}}<option value="" {{if not $choice}}selected{{end}}>{{T $l "پیش‌فرض مدیر" "Site default"}}</option>{{end}}
+{{range $id,$name:=$l.Styles}}<option value="{{$id}}" {{if eq $choice $id}}selected{{end}}>{{T $l (index $name 0) (index $name 1)}}</option>{{else}}<option value="">{{T $l "نمایش ساده" "Plain HTML"}}</option>{{end}}</select></label>
+<label>{{T $l "زبان" "Language"}}<select name="lang">{{range $code,$lang:=$l.Languages}}<option lang="{{$code}}" dir="{{$lang.Dir}}" value="{{$code}}" {{if eq $v.Code $code}}selected{{end}}>{{$lang.Name}}</option>{{end}}</select></label>
+<label>{{T $l "تقویم" "Calendar"}}<select name="calendar"><option value="persian" {{if eq $v.Calendar "persian"}}selected{{end}}>{{T $l "هجری شمسی" "Solar Hijri"}}</option><option value="gregory" {{if eq $v.Calendar "gregory"}}selected{{end}}>{{T $l "میلادی" "Gregorian"}}</option></select></label>
+<label>{{T $l "منطقهٔ زمانی" "Time zone"}}<input dir="ltr" name="zone" value="{{$v.Zone}}" list="time-zones" maxlength="64" required><datalist id="time-zones">{{range list "Asia/Tehran" "Asia/Kabul" "Asia/Dubai" "Asia/Tokyo" "Australia/Sydney" "Europe/London" "Europe/Berlin" "America/Toronto" "America/New_York" "America/Los_Angeles" "UTC"}}<option value="{{.}}">{{end}}</datalist></label>
+<label>{{T $l "پوسته" "Theme"}}<select name="theme"><option value="dark" {{if eq $v.Theme "dark"}}selected{{end}}>{{T $l "تیره" "Dark"}}</option><option value="light" {{if eq $v.Theme "light"}}selected{{end}}>{{T $l "روشن" "Light"}}</option><option value="system" {{if eq $v.Theme "system"}}selected{{end}}>{{T $l "هماهنگ با دستگاه" "System"}}</option></select></label>
+<label>{{T $l "اندازهٔ متن" "Text size"}}<select name="size"><option value="small" {{if eq $v.Size "small"}}selected{{end}}>{{T $l "کوچک" "Small"}}</option><option value="normal" {{if eq $v.Size "normal"}}selected{{end}}>{{T $l "معمولی" "Normal"}}</option><option value="large" {{if eq $v.Size "large"}}selected{{end}}>{{T $l "بزرگ" "Large"}}</option></select></label>
+<label>{{T $l "تراکم" "Density"}}<select name="density"><option value="normal">{{T $l "معمولی" "Normal"}}</option><option value="compact" {{if eq $v.Density "compact"}}selected{{end}}>{{T $l "فشرده" "Compact"}}</option></select></label>
+<label>{{T $l "رنگ اصلی" "Accent"}}<select name="accent">
+<option value="purple" {{if eq $v.Accent "purple"}}selected{{end}}>{{T $l "بنفش" "Purple"}}</option>
+<option value="blue" {{if eq $v.Accent "blue"}}selected{{end}}>{{T $l "آبی" "Blue"}}</option>
+<option value="teal" {{if eq $v.Accent "teal"}}selected{{end}}>{{T $l "فیروزه‌ای" "Teal"}}</option>
+<option value="rose" {{if eq $v.Accent "rose"}}selected{{end}}>{{T $l "ارغوانی" "Rose"}}</option></select></label></div>
+{{end}}
+{{define "display"}}{{$l:=.L}}<form class="panel box stack" method="post" action="/display" data-prefs>{{template "csrf" .}}
+<h1>{{.Title}}</h1><small>{{if .UID}}{{T $l "تنظیمات با حساب شما ذخیره می‌شوند." "Saved to your account."}}{{else}}{{T $l "تنظیمات در این مرورگر ذخیره می‌شوند." "Saved in this browser."}}{{end}}</small>
+{{template "options" (list .L .L .Custom.Layout)}}<div class="inline"><button class="btn">{{T $l "ذخیرهٔ تنظیمات" "Save preferences"}}</button><button name="reset" value="on" class="link" formnovalidate>{{T $l "بازگشت به پیش‌فرض سایت" "Restore site defaults"}}</button></div></form>{{end}}

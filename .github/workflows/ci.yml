@@ -1,0 +1,36 @@
+name: Build Broka
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Verify the production build
+        shell: bash
+        run: |
+          set -euo pipefail
+          make check build
+          python3 tools/catalog.py | diff -u docs/language-template.json -
+          for asset in web/static/*.js edge/*.mjs; do node --check "$asset"; done
+      - name: Validate deployment manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          export BLOG_POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          export MESSENGER_POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          docker compose config --quiet
+          docker compose -f compose.blog.yaml config --quiet
+          docker compose -f compose.messenger.yaml config --quiet
+          docker compose -f compose.yaml -f compose.ecosystem.yaml config --quiet
+          docker compose -f compose.yaml -f compose.messenger-linked.yaml config --quiet
+          docker compose -f compose.yaml -f compose.ecosystem.yaml -f compose.messenger-linked.yaml config --quiet
+          docker compose -f compose.yaml -f compose.ecosystem.yaml -f compose.prebuilt.yaml config --quiet

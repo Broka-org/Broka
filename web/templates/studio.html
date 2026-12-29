@@ -1,0 +1,54 @@
+{{define "studio"}}{{$l:=.L}}
+<div class="panel box stack"><div class="heading"><h2>{{T $l "مرکز کنترل بروکا فروم" "Broka Forum controls"}}</h2><small dir="ltr">{{$l.Stamp .Now}}</small></div>
+<div class="pulse-grid">{{with .Services}}
+<div><b>{{N $l .sessions}}</b>{{T $l "نشست فعال" "Active sessions"}}</div>
+<div><b>{{N $l .pending}}</b>{{T $l "منتظر تأیید" "Awaiting approval"}}</div>
+<div><b>{{N $l .factors}}</b>{{T $l "ورود دومرحله‌ای" "Two-step accounts"}}</div>
+<div><b>{{N $l .links}}</b>{{T $l "مقالهٔ متصل" "Linked articles"}}</div>
+<div><b>{{N $l .messages}}</b>{{T $l "پیام چت" "Chat messages"}}</div>
+<div><b>{{N $l .failures}}</b>{{T $l "ارسال ناموفق" "Failed events"}}</div>{{end}}</div>
+<div class="pills">{{range list "SMTP" "OIDC" "TOTP" "Push" "Stripe" "Blog"}}<span class="pill {{if or (and (eq . "SMTP") $.EmailRecovery) (and (eq . "OIDC") $.Connect) (and (eq . "TOTP") $.FactorReady) (and (eq . "Push") $.PushReady) (and (eq . "Stripe") $.Payments) (and (eq . "Blog") $.SyncReady)}}teal{{end}}">{{.}} · {{if or (and (eq . "SMTP") $.EmailRecovery) (and (eq . "OIDC") $.Connect) (and (eq . "TOTP") $.FactorReady) (and (eq . "Push") $.PushReady) (and (eq . "Stripe") $.Payments) (and (eq . "Blog") $.SyncReady)}}{{T $l "پیکربندی شده" "Configured"}}{{else}}{{T $l "بدون تنظیمات" "Unset"}}{{end}}</span>{{end}}</div></div>
+{{template "identity-panel" .}}
+<form action="/admin" method="post" enctype="multipart/form-data" class="panel box stack">{{template "csrf" .}}
+<input type="hidden" name="action" value="logo">
+<label>{{T $l "نشان سایت، فایل مربعی PNG یا JPEG از ۳۲ تا ۵۱۲ پیکسل" "Site logo, square PNG or JPEG from 32 to 512 pixels"}}<input type="file" name="logo" accept="image/png,image/jpeg" required></label>
+<div class="inline"><button class="btn">{{T $l "بارگذاری نشان" "Upload logo"}}</button>{{if .Config.logo}}<button name="clear" value="on" formnovalidate class="link">{{T $l "بازگرداندن نشان بروکا" "Restore Broka logo"}}</button>{{end}}</div></form>
+<form action="/admin" method="post" enctype="multipart/form-data" class="panel box stack">{{template "csrf" .}}
+<input type="hidden" name="action" value="favicon">
+<label>{{T $l "فاوآیکون مرورگر، فایل مربعی PNG یا JPEG از ۳۲ تا ۵۱۲ پیکسل" "Site favicon, square PNG or JPEG from 32 to 512 pixels"}}<input type="file" name="favicon" accept="image/png,image/jpeg" required></label>
+<div class="inline"><button class="btn">{{T $l "بارگذاری فاوآیکون" "Upload favicon"}}</button>{{if .Config.favicon}}<button name="clear" value="on" formnovalidate class="link">{{T $l "بازگرداندن فاوآیکون پیش‌فرض" "Restore Broka favicon"}}</button>{{end}}</div></form>
+<form method="post" action="/admin" class="panel box stack">{{template "csrf" .}}
+<h2>{{T $l "هویت انجمن و صفحهٔ نخست" "Forum identity and home"}}</h2>
+<div class="cards">{{with .Config}}
+<label>نام انجمن<input name="site_fa" dir="rtl" required maxlength="30" value="{{.site_fa}}"></label><label>Forum name<input name="site_en" dir="ltr" required maxlength="35" value="{{.site_en}}"></label>
+<label>عنوان خوشامد<input name="welcome_fa" dir="rtl" required maxlength="80" value="{{.welcome_fa}}"></label><label>Welcome title<input name="welcome_en" dir="ltr" required maxlength="80" value="{{.welcome_en}}"></label>
+<label>توضیح انجمن<textarea dir="rtl" name="intro_fa" required maxlength="180">{{.intro_fa}}</textarea></label>
+<label>Introduction<textarea dir="ltr" name="intro_en" required maxlength="180">{{.intro_en}}</textarea></label></div>
+<label class="inline"><input type="checkbox" name="hide_banner" {{if .hide_banner}}checked{{end}}>{{T $l "حذف بنر از صفحهٔ نخست" "Hide home banner"}}</label>{{end}}
+<button class="btn" name="action" value="branding">{{T $l "ذخیره" "Save"}}</button></form>
+<form method="post" action="/admin" class="panel box stack">{{template "csrf" .}}<h2>{{T $l "پیش‌فرض زبان و ظاهر" "Default language and appearance"}}</h2>{{template "options" (list .L .Defaults)}}<button class="btn" name="action" value="defaults">{{T $l "اعمال" "Apply"}}</button></form>
+{{if or .Features.messenger .Features.bridge}}<form method="post" action="/admin" class="panel box stack">{{template "csrf" .}}
+<h2>{{T $l "سرویس‌های متصل" "Connected services"}}</h2>
+{{template "ext-messenger-toggle" .}}
+{{template "ext-bridge-settings" .}}
+<button name="action" class="btn" value="services">{{T $l "ذخیره" "Save"}}</button></form>
+{{end}}{{template "ext-messenger-rooms" .}}
+{{end}}
+{{define "roomedit"}}{{$d:=index . 0}}{{$l:=$d.L}}{{$c:=index . 1}}
+<details class="panel box" {{if not $c}}id="new-room" {{if not $d.Channels}}open{{end}}{{end}}><summary>{{if $c}}{{T $l $c.fa $c.en}} · {{N $l $c.messages}}{{if $c.archived}} · {{T $l "بایگانی" "Archived"}}{{end}}{{else}}＋ {{T $l "اتاق تازه" "Create room"}}{{end}}</summary>
+<form method="post" action="/admin" class="stack">{{template "csrf" $d}}
+{{if $c}}<input type="hidden" name="id" value="{{$c.id}}">{{end}}
+<div class="cards"><label>نام اتاق<input name="fa" required maxlength="60" value="{{if $c}}{{$c.fa}}{{end}}"></label>
+<label>Room name<input name="en" dir="ltr" required maxlength="60" value="{{if $c}}{{$c.en}}{{end}}"></label>
+<label>{{T $l "ارث‌بری دسترسی از انجمن" "Inherit forum access"}}<select name="category"><option value="0">{{T $l "تمام اعضا" "All members"}}</option>{{range $d.Cats}}<option value="{{.id}}" {{if and $c (eq .id $c.cid)}}selected{{end}}>{{T $l .fa .en}}</option>{{end}}</select></label>
+<label>{{T $l "فاصلهٔ ارسال، ثانیه" "Slow mode, seconds"}}<input type="number" min="0" max="3600" name="slow" value="{{if $c}}{{$c.slow}}{{else}}0{{end}}"></label></div>
+<label>{{T $l "توضیحات" "Description"}}<input name="description" maxlength="220" value="{{if $c}}{{$c.topic}}{{end}}"></label>
+<div class="inline"><label class="inline"><input type="checkbox" name="locked" {{if and $c $c.locked}}checked{{end}}>{{T $l "فقط خواندنی" "Read only"}}</label>
+<label class="inline"><input type="checkbox" name="archived" {{if and $c $c.archived}}checked{{end}}>{{T $l "بایگانی" "Archived"}}</label></div>
+<button name="action" class="btn" value="channel">{{T $l "ذخیره" "Save"}}</button></form></details>{{end}}
+
+{{define "ext-messenger-rooms"}}{{end}}
+
+{{define "ext-bridge-settings"}}{{end}}
+
+{{define "ext-messenger-toggle"}}{{end}}

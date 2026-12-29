@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 456"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#104457"/><stop offset="1" stop-color="#238578"/></linearGradient><linearGradient id="card"><stop stop-color="#b1f5db"/><stop offset="1" stop-color="#3fd7c7"/></linearGradient><pattern id="g" width="52" height="28" patternUnits="userSpaceOnUse"><path d="M0 14l26-14 26 14-26 14z" fill="none" stroke="#8cffee" opacity=".14"/></pattern><g id="tile"><path d="M0 0l150-78L300 0v24l-150 78L0 24Z" fill="#103d54"/><path d="M0 0l150-78L300 0l-150 78z" fill="url(#card)" stroke="#d3fff7" stroke-width="3"/><circle cx="102" cy="62" r="5" fill="#edee92"/></g></defs>
+<path fill="url(#bg)" d="M0 0h760v456H0z"/><path fill="url(#g)" d="M0 0h760v456H0z"/>
+<g fill="none" stroke="#9fffe6" stroke-width="3"><path d="M0 120l378 200 382-193M0 369l378-200 382 193" stroke-dasharray="10 7"/></g>
+<use href="#tile" x="230" y="298"/><use href="#tile" x="230" y="210"/><use href="#tile" x="230" y="122"/>
+<g fill="#ffee9e"><circle cx="118" cy="183" r="17"/><circle cx="642" cy="190" r="17"/><circle cx="606" cy="289" r="12"/><circle cx="162" cy="282" r="12"/></g>
+<path d="M319 122l49-24 73 24-48 25z" fill="#258782"/></svg>

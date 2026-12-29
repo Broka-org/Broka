@@ -1,0 +1,33 @@
+{
+ "Code": "ar",
+ "Name": "العربية",
+ "Dir": "rtl",
+ "Messages": {
+  "Forum home":"الرئيسية","Broka":"بروكا","Broka Blog":"مدوّنة بروكا","Broka Forum controls":"لوحة تحكم بروكا",
+  "Home":"الرئيسية","Live chat":"الدردشة المباشرة","Lounge":"الاستراحة","New discussion":"موضوع جديد","Welcome to Broka!":"أهلاً بكم في بروكا!",
+  "Ask questions, learn and share your experience.":"اسأل، وتعلّم، وشارك تجاربك مع الآخرين.",
+  "Menu":"القائمة","What’s new":"الجديد","Members":"الأعضاء","Categories":"الأقسام","Bookmarks":"المحفوظات","My discussions":"مواضيعي",
+  "Messages":"الرسائل","Notifications":"الإشعارات","Forums":"المنتديات","Watching":"المتابعة","Language & display":"اللغة والعرض",
+  "Language and display":"اللغة والعرض","Language, calendar & display":"اللغة والتقويم والعرض","Language":"اللغة","Calendar":"التقويم","Time zone":"المنطقة الزمنية",
+  "Solar Hijri":"هجري شمسي","Gregorian":"ميلادي","Theme":"السمة","System":"حسب النظام","Dark":"داكن","Light":"فاتح",
+  "Large":"كبير","Small":"صغير","Normal":"عادي","Text size":"حجم الخط","Compact":"مضغوط","Density":"الكثافة","Accent":"اللون الرئيسي",
+  "Purple":"بنفسجي","Rose":"وردي","Teal":"فيروزي","Blue":"أزرق","Save":"حفظ","Save preferences":"حفظ التفضيلات","Restore site defaults":"إعادة الإعدادات الافتراضية",
+  "Restore defaults":"استعادة الإعدادات","Saved in this browser.":"تُحفظ في هذا المتصفح.","Saved to your account.":"تُحفظ في حسابك.",
+  "Sign in":"تسجيل الدخول","Join":"انضم","Sign out":"تسجيل الخروج","Register":"تسجيل حساب","Email":"البريد الإلكتروني","Password":"كلمة المرور",
+  "Account":"الحساب","Profile":"الملف الشخصي","Security":"الأمان","My account":"حسابي","Administration":"الإدارة","Settings":"الإعدادات",
+  "Popular":"الأكثر شيوعاً","Unanswered":"بلا إجابة","Solved":"تم الحل","Latest":"الأحدث","Filter":"تصفية","Filters":"المرشحات",
+  "Search":"بحث","Search discussions…":"البحث في المواضيع…","Advanced search":"بحث متقدم","Keywords":"كلمات البحث","All":"الكل","Title":"العنوان",
+  "Recent":"حديث","Message":"الرسالة","Replies":"الردود","Reply":"رد","Send":"إرسال","Remove":"إزالة","Pin":"تثبيت","Unpin":"إلغاء التثبيت",
+  "Post":"نشر","Discussion":"نقاش","Question":"سؤال","Suggestion":"اقتراح","Article":"مقال","Write a message…":"اكتب رسالة…","Live room":"مباشر",
+  "Older messages":"رسائل أقدم","Return to live chat":"العودة إلى البث المباشر","Manage rooms":"إدارة الغرف","Community gallery":"معرض المجتمع",
+  "Library":"المكتبة","Gallery":"المعرض","Resources":"الموارد","Popular tags":"الوسوم الشائعة","Announcements":"الإعلانات","Programming":"البرمجة",
+  "Technology":"التقنية","Artificial intelligence":"الذكاء الاصطناعي","Design":"التصميم","General":"عام","New post":"مقال جديد",
+  "Stories":"المقالات","Studio":"التحرير","Forum":"المنتدى","No stories found.":"لم يتم العثور على مقالات.","Read story →":"اقرأ المقال ←",
+  "Search stories…":"ابحث في المقالات…","Notes on technology, design and online communities":"مقالات عن التقنية والتصميم والمجتمعات الرقمية",
+  "Editor's pick":"اختيار المحررين","Keep reading":"تابع القراءة","Comments":"التعليقات","Guest comment":"تعليق زائر","Display name":"الاسم الظاهر",
+  "Submit for review":"إرسال للمراجعة","Editorial sign in":"دخول المحررين","Editorial desk":"لوحة التحرير","Edit post":"تعديل المقال","Edit":"تعديل",
+  "Draft":"مسودة","Save draft":"حفظ المسودة","Publish":"نشر","Schedule":"جدولة","Section":"القسم","Preview":"معاينة","Body":"النص",
+  "Summary":"الملخص","Previous":"السابق","Next":"التالي","Close":"إغلاق","Nothing here yet.":"لا يوجد محتوى بعد.","just now":"الآن",
+  "m ago":" د مضت","h ago":" س مضت","d ago":" يوم مضى","mo ago":" شهر مضى","y ago":" سنة مضت"
+ }
+}

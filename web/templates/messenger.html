@@ -1,0 +1,40 @@
+{{define "message-cursor"}}{{$l:=.L}}{{$path:="/messages?"}}{{if .Room}}{{$path = printf "/rooms?id=%d&" .Room.id}}{{else if .To}}{{$path = printf "/messages?to=%d&" .To.id}}{{end}}
+<nav class="inline">{{if .Archive}}<a class="btn alt" href="{{$path}}">{{T $l "آخرین پیام‌ها" "Latest messages"}}</a>{{end}}
+{{if .NextMessage}}<a class="btn alt" href="{{$path}}before={{.NextMessage}}">{{T $l "پیام‌های قدیمی‌تر" "Older messages"}}</a>{{end}}</nav>{{end}}
+{{define "messenger"}}{{$l:=.L}}
+<section class="ms panel box stack" id="messenger" data-uid="{{.UID}}" data-csrf="{{.CSRF}}" data-view="{{.View}}" data-channel="{{if .Channel}}{{.Channel.id}}{{end}}" data-joined="{{if .Joined}}1{{end}}" data-scope="{{if .Room}}group:{{.Room.seal}}{{end}}" data-group="{{if .Room}}{{.Room.id}}{{end}}" data-to="{{if .To}}{{.To.id}}{{end}}">
+<div class="heading"><h2>{{ico "shield"}} {{T $l "بروکا مسنجر" "Broka Messenger"}}</h2><span class="pill" data-key-state>{{T $l "قفل است" "Locked"}}</span></div>
+<nav class="inline">{{if $.Features.messenger}}<a class="link" href="/messages">{{T $l "دایرکت" "Direct"}}</a>{{end}}{{if $.Features.messenger}}<a class="link" href="/rooms">{{T $l "گروه‌ها" "Groups"}}</a>{{end}}{{if .Config.chat_enabled}}{{if $.Features.messenger}}<a class="link" href="/chat">{{T $l "اتاق‌ها" "Chat rooms"}}</a>{{end}}{{end}}
+{{if .Channel}}<button type="button" class="btn alt" id="ms-join" hidden></button>{{end}}
+<button class="link" id="ms-lock" hidden>{{T $l "قفل و حذف کلید این دستگاه" "Lock and forget this device"}}</button></nav>
+<noscript>{{T $l "برای رمزگذاری باید جاوااسکریپت فعال باشد." "JavaScript is required for encryption."}}</noscript>
+<div id="ms-unlock" class="stack" hidden>
+<p data-key-help></p>
+<label>{{T $l "عبارت محرمانهٔ مسنجر" "Messenger passphrase"}}<input id="ms-pass" type="password" minlength="14" maxlength="256" autocomplete="off"></label>
+<label id="ms-repeat-box">{{T $l "تکرار عبارت محرمانه" "Repeat passphrase"}}<input id="ms-repeat" type="password" maxlength="256" autocomplete="off"></label>
+<label class="inline"><input type="checkbox" id="ms-remember">{{T $l "ذخیرهٔ کلید بازشده فقط روی این دستگاه شخصی" "Keep unlocked keys on this private device"}}</label>
+<button type="button" id="ms-open" class="btn"></button></div>
+<details><summary>{{T $l "کلیدها و حریم خصوصی" "Keys and privacy"}}</summary>
+<p>{{T $l "متن پیام در مرورگر رمز می‌شود. نام، اعضا، زمان و موضوع گروه برای سرور قابل مشاهده‌اند. فقط اعضای حاضر در فهرست گیرندگان هنگام ارسال می‌توانند متن را بخوانند. اثر انگشت کلیدها را از مسیر دیگری مقایسه کنید." "Messages are encrypted in your browser. Names, membership, times and group titles are visible to the server. Only recipients included at send time can read a message. Compare key fingerprints out of band."}}</p>
+<div class="stack" id="ms-prints" dir="ltr"></div></details>
+<p class="danger" id="ms-error" role="status"></p></section>
+{{end}}
+{{define "sealed"}}{{$d:=index . 0}}{{$l:=$d.L}}{{$u:=index . 2}}{{with index . 1}}{{if .sealed}}<span class="cipher" data-sender="{{$u}}" data-scope="{{.scope}}" data-packet="{{.body}}">{{T $l "پیام رمزگذاری‌شده" "Encrypted message"}}</span>{{else}}<span class="legacy"><small>{{T $l "بایگانی پیش از رمزگذاری" "Archive before encryption"}}</small><br>{{.body}}</span>{{end}}{{end}}{{end}}
+{{define "messenger-admin"}}{{$l:=.L}}
+<div class="stack"><h1>{{.Title}}</h1>
+<form class="panel box stack" method="post">{{template "csrf" .}}
+<label>نام<input name="site_fa" required value="{{.Config.site_fa}}"></label><label>Name<input name="site_en" required value="{{.Config.site_en}}"></label>
+<label class="inline"><input type="checkbox" name="signup" {{if .Config.signup}}checked{{end}}>{{T $l "عضویت آزاد" "Allow registration"}}</label>
+<label class="inline"><input name="chat" type="checkbox" {{if .Config.chat_enabled}}checked{{end}}>{{T $l "چت‌روم" "Chat rooms"}}</label>
+<button class="btn" name="action" value="settings">{{T $l "ذخیره" "Save"}}</button></form>
+<form method="post" class="panel box stack">{{template "csrf" .}}{{template "options" (list .L .Defaults)}}<button class="btn" name="action" value="defaults">{{T $l "ذخیرهٔ ظاهر" "Save display"}}</button></form>
+{{range list "logo" "favicon"}}<form class="panel box stack" method="post" enctype="multipart/form-data">{{template "csrf" $}}<label>{{.}} <input type="file" name="{{.}}" accept="image/png,image/jpeg" required></label><input type="hidden" name="action" value="{{.}}"><button class="btn">{{T $l "بارگذاری" "Upload"}}</button><button name="clear" value="on" formnovalidate class="link">{{T $l "بازنشانی" "Reset"}}</button></form>{{end}}
+{{range .Channels}}{{template "ms-channel" (list $ .)}}{{end}}{{template "ms-channel" (list . .Empty)}} </div>{{end}}
+{{define "ms-channel"}}{{$d:=index . 0}}{{$l:=$d.L}}{{$c:=index . 1}}
+<form class="panel box stack" method="post">{{template "csrf" $d}}<h2>{{if $c}}#{{T $l $c.fa $c.en}}{{else}}{{T $l "اتاق تازه" "New room"}}{{end}}</h2>
+<input type="hidden" name="id" value="{{$c.id}}"><input type="hidden" name="category" value="{{$c.cid}}">
+<label>نام<input name="fa" value="{{$c.fa}}" required></label><label>Name<input name="en" value="{{$c.en}}" required></label>
+<label>{{T $l "شرح" "Description"}}<input name="description" value="{{$c.topic}}"></label><label>{{T $l "فاصلهٔ ارسال به ثانیه" "Slow mode in seconds"}}<input type="number" name="slow" min="0" max="3600" value="{{$c.slow}}"></label>
+<label class="inline"><input type="checkbox" name="locked" {{if $c.locked}}checked{{end}}>{{T $l "قفل" "Locked"}}</label>
+<label class="inline"><input type="checkbox" name="archived" {{if $c.archived}}checked{{end}}>{{T $l "بایگانی" "Archived"}}</label>
+<button name="action" value="channel" class="btn">{{T $l "ذخیره" "Save"}}</button></form>{{end}}

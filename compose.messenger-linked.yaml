@@ -1,0 +1,31 @@
+services:
+  messenger:
+    image: broka-messenger:local
+    build: .
+    entrypoint: ["/messenger"]
+    command: ["serve"]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - "${MESSENGER_BIND_ADDRESS:-127.0.0.1}:${MESSENGER_PORT:-3002}:3002"
+    environment:
+      BROKA_MESSENGER_DSN: postgres://broka:${POSTGRES_PASSWORD}@db:5432/broka?sslmode=disable&pool_max_conns=12
+      BROKA_MESSENGER_URL: ${BROKA_MESSENGER_URL:-http://localhost:3002}
+      BROKA_MFA_KEY: ${BROKA_MFA_KEY:-}
+      BROKA_CATALOG: ${BROKA_CATALOG:-}
+      BROKA_RELEASE_KEY: ${BROKA_RELEASE_KEY:-}
+      BROKA_MEDIA_HOSTS: ${BROKA_MEDIA_HOSTS:-}
+      BROKA_S3_ENDPOINT: ${BROKA_S3_ENDPOINT:-}
+      BROKA_S3_REGION: ${BROKA_S3_REGION:-}
+      BROKA_S3_BUCKET: ${BROKA_S3_BUCKET:-}
+      BROKA_S3_ID: ${BROKA_S3_ID:-}
+      BROKA_S3_SECRET: ${BROKA_S3_SECRET:-}
+      BROKA_CDN_ORIGIN: ${BROKA_CDN_ORIGIN:-}
+      BROKA_CDN_KEY: ${BROKA_CDN_KEY:-}
+      BROKA_LAB_URL: ${BROKA_LAB_URL:-}
+      BROKA_TRUSTED_PROXIES: ${BROKA_TRUSTED_PROXIES:-}

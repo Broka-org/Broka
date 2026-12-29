@@ -1,0 +1,40 @@
+{{define "kind"}}{{$en:=index . 1}}{{$k:=index . 0}}{{if eq $k "question"}}{{T $en "پرسش" "Question"}}{{else if eq $k "article"}}{{T $en "مقاله" "Article"}}{{else if eq $k "suggestion"}}{{T $en "پیشنهاد" "Suggestion"}}{{else}}{{T $en "گفتگو" "Discussion"}}{{end}}{{end}}
+{{define "kinds"}}{{$e:=.L}}{{range list "discussion" "question" "article" "suggestion"}}<option value="{{.}}" {{if eq $.Kind .}}selected{{end}}>{{template "kind" (list . $e)}}</option>{{end}}{{end}}
+{{define "ext-search-advanced"}}{{end}}
+{{define "ext-activity-activity"}}{{end}}
+{{define "rooms"}}{{$e:=.L}}<div class="stack"><div class="heading"><h1>{{.Title}}</h1>{{if $.Features.messenger}}<a class="btn alt" href="/messages">{{T $e "پیام‌های خصوصی" "Direct messages"}}</a>{{end}}</div>
+<div class="chatgrid"><div class="stack">
+<details class="panel box" {{if not .Room}}open{{end}}><summary class="link">{{ico "plus"}}{{T $e "مکالمهٔ جدید" "New conversation"}}</summary><form action="/rooms" method="post" class="stack" data-secure="new">{{template "csrf" .}}
+<label>{{T $e "موضوع" "Subject"}}<input name="subject" required minlength="2" maxlength="120"></label>
+<label>{{T $e "نام اولین مخاطب" "First recipient"}}<input name="name" required maxlength="40"></label>
+<textarea data-plain spellcheck="false" autocorrect="off" autocomplete="off" disabled required maxlength="5000"></textarea><button class="btn" name="action" value="create">{{T $e "شروع" "Create"}}</button></form></details>
+{{range .Rooms}}<a class="panel box" href="/rooms?id={{.id}}">{{if .starred}}<span class="yellow">★</span>{{end}} {{.subject}}<br><small><time title="{{$e.Stamp .updated}}">{{ago $e .updated}}</time></small></a>{{end}}</div>
+<div class="stack">{{if .Room}}<section class="panel box stack"><h2>{{.Room.subject}}</h2>
+<div class="inline">{{range .People}}<a class="pill" href="/u/{{.id}}">{{.name}}</a>{{end}}</div>
+<form method="post" action="/rooms" class="inline">{{template "csrf" .}}<input type="hidden" name="room" value="{{.Room.id}}"><button class="link" name="action" value="star">{{if .Room.starred}}★ {{T $e "برداشتن ستاره" "Unstar"}}{{else}}☆ {{T $e "ستاره‌دار" "Star"}}{{end}}</button><button class="link danger" name="action" value="leave">{{T $e "خروج از مکالمه" "Leave conversation"}}</button></form>
+{{if eq .Room.owner .UID}}<form class="inline" method="post" action="/rooms">{{template "csrf" .}}<input type="hidden" name="room" value="{{.Room.id}}"><input name="name" required placeholder="{{T $e "نام عضو" "Member name"}}"><button class="btn alt" name="action" value="invite">{{T $e "دعوت برای پیام‌های بعدی" "Invite for future messages"}}</button></form>{{end}}
+<form class="stack" method="post" action="/rooms" data-secure="group">{{template "csrf" .}}<input type="hidden" name="room" value="{{.Room.id}}"><textarea data-plain spellcheck="false" autocorrect="off" autocomplete="off" disabled maxlength="5000" required></textarea><button name="action" value="send" class="btn">{{ico "send"}}{{T $e "ارسال" "Send"}}</button></form></section>
+<div class="stack" data-ms-list>{{range .Chat}}<div data-ms-id="{{.id}}" class="panel box stack"><div class="inline">{{template "avatar" .}}<strong>{{.name}}</strong><small><time title="{{$e.Stamp .at}}">{{ago $e .at}}</time></small></div><p class="pre" dir="auto">{{template "sealed" (list $ . .uid)}}</p></div>{{end}}{{template "message-cursor" .}}</div>
+{{else}}{{template "empty" .}}{{end}}</div></div></div>{{end}}
+{{define "prefs"}}{{$e:=.L}}<form class="panel box stack prefs" method="post" action="/preferences">{{template "csrf" .}}<h2>{{T $e "حریم خصوصی و مشارکت" "Privacy and participation"}}</h2>
+{{if .Fields}}<small>{{T $e "پاسخ‌های اختیاری زیر در پروفایل عمومی دیده می‌شوند." "These optional fields appear on your public profile."}}</small>{{range .Fields}}<label>{{T $e .fa .en}}<input dir="auto" name="field{{.id}}" maxlength="160" value="{{.value}}"></label>{{end}}{{end}}
+<label>{{T $e "امضای پست" "Post signature"}}<input name="signature" value="{{.Account.signature}}" maxlength="240"></label>
+<label>{{T $e "وب‌سایت" "Website"}}<input dir="ltr" type="url" name="website" value="{{.Account.website}}" placeholder="https://"></label>
+{{if or .Account.weekly (and .EmailRecovery .Me.verified)}}<input type="hidden" name="weekly-form" value="on"><label class="inline" id="weekly"><input type="checkbox" name="weekly" {{if .Account.weekly}}checked{{end}}>{{T $e "هفته‌ای یک ایمیل با حداکثر پنج گفتگوی عمومی دریافت کنم" "Email me up to five public discussions weekly"}}</label>{{end}}
+<input type="hidden" name="privacy-form" value="on"><label class="inline"><input name="private" type="checkbox" {{if .Account.private_profile}}checked{{end}}>{{T $e "پروفایل و نامم در فهرست اعضا فقط برای مدیران قابل مشاهده باشد. نام، تصویر، امضا و نوشته‌ها در گفتگوها همچنان دیده می‌شوند." "Hide my profile and directory listing from other members and visitors. My name, photo, signature and posts stay visible in discussions."}}</label>
+<label class="inline"><input type="checkbox" name="dm" {{if .Account.allow_dm}}checked{{end}}>{{T $e "پذیرش پیام و دعوت به مکالمه" "Accept messages and invitations"}}</label>
+<label class="inline"><input type="checkbox" name="auto" {{if .Account.auto_watch}}checked{{end}}>{{T $e "دنبال کردن خودکار پس از ارسال" "Watch discussions I post in"}}</label>
+<label class="inline"><input type="checkbox" name="mentions" {{if .Account.mention_alerts}}checked{{end}}>{{T $e "اعلان اشاره به نام من" "Notify me of mentions"}}</label><button class="btn">{{T $e "ذخیره" "Save"}}</button></form>{{end}}
+{{define "profileextra"}}{{$e:=.L}}{{if .Achievements}}
+<div class="pills">
+<span class="pill">{{N $e .Achievements.posts}} {{T $e "پست" "posts"}}</span>
+{{if .Achievements.topics}}<span class="pill">{{ico "trophy"}} {{T $e "آغازگر گفتگو" "Conversation starter"}}</span>{{end}}
+{{if .Achievements.solutions}}<span class="pill teal">{{ico "circle-check"}} {{N $e .Achievements.solutions}} {{T $e "راه‌حل" "solutions"}}</span>{{end}}
+{{if ge .Achievements.posts 50}}<span class="pill">{{T $e "عضو فعال" "Active contributor"}}</span>{{end}}</div>
+{{end}}{{range .Fields}}<div class="inline"><b>{{T $e .fa .en}}</b><span dir="auto">{{.value}}</span></div>{{end}}{{with .Profile}}{{if .website}}<a class="link" href="{{.website}}" rel="nofollow ugc noreferrer" dir="ltr">{{.website}}</a>{{end}}
+{{if and $.UID (ne $.UID .id)}}<form method="post" class="inline" action="/relation/{{.id}}">{{template "csrf" $}}
+<button class="btn alt" name="kind" value="follow">{{if eq .relation "follow"}}{{T $e "لغو دنبال کردن" "Unfollow"}}{{else}}{{T $e "دنبال کردن" "Follow"}}{{end}}</button>
+<button class="link" name="kind" value="ignore">{{if eq .relation "ignore"}}{{T $e "خروج از نادیده‌گرفته‌ها" "Stop ignoring"}}{{else}}{{T $e "نادیده گرفتن" "Ignore"}}{{end}}</button></form>{{end}}
+{{if and $.Staff (eq .role "member")}}<details><summary class="link danger">{{T $e "اخطار و محدودیت موقت" "Warn or restrict"}}</summary><form class="stack" method="post" action="/admin">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><label>{{T $e "دلیل" "Reason"}}<input required name="reason" minlength="3"></label>
+<label>{{T $e "امتیاز منفی اخطار" "Warning points"}}<input name="points" type="number" min="0" max="100" value="1"></label><label>{{T $e "روزهای منع ارسال" "Days muted"}}<input name="days" type="number" min="0" max="365" value="0"></label><button class="btn" name="action" value="warn">{{T $e "ثبت اخطار" "Issue warning"}}</button>{{if $.Admin}}<button formnovalidate class="link" name="action" value="unmute">{{T $e "رفع محدودیت" "Unmute"}}</button>{{end}}</form></details>{{end}}
+{{end}}{{end}}
