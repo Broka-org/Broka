@@ -146,3 +146,16 @@ func Sign(x Index, key []byte) ([]byte, error) {
 	}
 	return json.Marshal(Signed{b, ed25519.Sign(ed25519.NewKeyFromSeed(key), b)})
 }
+
+// PackageSource lets an independent Hub roll out reviewed add-ons without a
+// new application release. Self-hosted combined catalogs keep their own origin.
+func PackageSource() string {
+	if base := os.Getenv("BROKA_PACKAGE_CATALOG"); base != "" {
+		return base
+	}
+	base := Source()
+	if strings.EqualFold(strings.TrimRight(base, "/"), "https://github.com/TaymazRa/Broka/releases/latest/download") {
+		return "https://github.com/TaymazRa/Broka-Packages/releases/latest/download"
+	}
+	return base
+}

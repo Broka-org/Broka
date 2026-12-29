@@ -238,7 +238,7 @@ func (p Panel) Asset(ctx context.Context, w http.ResponseWriter, id, file string
 }
 
 func (p Panel) stage(ctx context.Context, id, digest string) (catalog.Index, []byte, map[string]entry, int) {
-	base := catalog.Source()
+	base := catalog.PackageSource()
 	receipt, e := catalog.Fetch(ctx, base, "catalog.json", 256<<10)
 	if e != nil {
 		return catalog.Index{}, nil, nil, 503
@@ -334,12 +334,15 @@ func (p Panel) Bootstrap(ctx context.Context, tx pgx.Tx, id, version string) err
 	if id != "*" && id != "modern" && id != "classic" {
 		return incompatible
 	}
-	receipt, e := catalog.Fetch(ctx, catalog.Source(), "catalog.json", 256<<10)
+	receipt, e := catalog.Fetch(ctx, catalog.PackageSource(), "catalog.json", 256<<10)
 	if e != nil {
 		return e
 	}
 	idx, e := catalog.Decode(receipt, catalog.Key())
-	if e != nil || strconv.FormatInt(idx.Version, 10) != version {
+	if e != nil {
+		return incompatible
+	}
+	if catalog.Source() == catalog.PackageSource() && strconv.FormatInt(idx.Version, 10) != version {
 		return incompatible
 	}
 	digest := sum(receipt)
@@ -436,7 +439,7 @@ func (p Panel) apply(ctx context.Context, tx pgx.Tx, action, id string, idx cata
 }
 
 func (p Panel) catalog(ctx context.Context, d M) {
-	receipt, e := catalog.Fetch(ctx, catalog.Source(), "catalog.json", 256<<10)
+	receipt, e := catalog.Fetch(ctx, catalog.PackageSource(), "catalog.json", 256<<10)
 	x, err := catalog.Decode(receipt, catalog.Key())
 	if e != nil || err != nil || x.Version < p.Config["catalog_version"].(int64) {
 		d["Unverified"] = true

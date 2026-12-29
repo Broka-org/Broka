@@ -194,6 +194,9 @@ func apply(ctx context.Context, id string, v url.Values, upgrade bool) (string, 
 		return "", errors.New("download or integrity check failed")
 	}
 	s.Env["BROKA_CATALOG"] = s.Source
+	if !upgrade && os.Getenv("BROKA_PACKAGE_CATALOG") != "" {
+		s.Env["BROKA_PACKAGE_CATALOG"] = os.Getenv("BROKA_PACKAGE_CATALOG")
+	}
 	s.Env["BROKA_RELEASE_KEY"] = s.Key
 	s.Version = idx.Version
 	s.Env["BROKA_BUILD"] = strconv.FormatInt(idx.Version, 10)

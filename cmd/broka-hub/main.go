@@ -32,7 +32,7 @@ var dir = flag.String("dir", "release", "public release directory")
 var bin = flag.String("bin", "bin", "directory with linux amd64 executables")
 var packs = flag.String("packages", "packages", "directory of reviewed packages")
 var version = flag.Int64("version", 0, "monotonically increasing release number")
-var mode = flag.String("mode", "serve", "serve, check, keygen or publish")
+var mode = flag.String("mode", "serve", "serve, check, keygen, programs, packages or publish")
 var seed = flag.String("seed", "", "offline signing seed file (outside release)")
 var addr = flag.String("listen", "127.0.0.1:3010", "listen address")
 
@@ -57,10 +57,14 @@ func publish() {
 	key, e := hex.DecodeString(strings.TrimSpace(string(read(*seed))))
 	check(e)
 	x := catalog.Index{Version: *version}
-	packages, payloads := review()
-	x.Items = packages
-	for _, a := range [][3]string{{"broka", "انجمن", "Forum"}, {"blog", "وبلاگ", "Blog"}, {"brokalab", "آزمایشگاه", "Lab"}, {"broka-setup", "نصب‌کننده", "Installer"}, {"convert", "مبدل", "Converter"}} {
-		x.Items = append(x.Items, catalog.Item{ID: a[0], Name: a[1], English: a[2], Kind: "program", File: a[0] + "-linux-amd64"})
+	var payloads map[string][]byte
+	if *mode != "programs" {
+		x.Items, payloads = review()
+	}
+	if *mode != "packages" {
+		for _, a := range [][3]string{{"broka", "انجمن", "Forum"}, {"blog", "وبلاگ", "Blog"}, {"brokalab", "آزمایشگاه", "Lab"}, {"broka-setup", "نصب‌کننده", "Installer"}, {"convert", "مبدل", "Converter"}, {"broka-hub", "مرکز بسته‌ها", "Broka Hub"}} {
+			x.Items = append(x.Items, catalog.Item{ID: a[0], Name: a[1], English: a[2], Kind: "program", File: a[0] + "-linux-amd64"})
+		}
 	}
 	check(os.Mkdir(*dir, 0755))
 	for n, i := range x.Items {
@@ -102,7 +106,7 @@ func main() {
 		check(f.Close())
 		fmt.Printf("%x\n", []byte(pub))
 		return
-	case "publish":
+	case "publish", "programs", "packages":
 		publish()
 		return
 	case "serve":

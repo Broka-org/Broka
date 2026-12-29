@@ -100,7 +100,7 @@ func (p Panel) Management(ctx context.Context, d M, refresh bool) {
 	d["Edge"], _ = CDN()
 	d["AllowedHosts"] = os.Getenv("BROKA_MEDIA_HOSTS")
 	d["RunningRelease"] = os.Getenv("BROKA_BUILD")
-	d["CatalogReady"] = catalog.Source() != ""
+	d["CatalogReady"] = catalog.PackageSource() != ""
 	var count, size int64
 	must(p.DB.QueryRow(ctx, "SELECT count(*),COALESCE(sum(bytes),0) FROM "+records).Scan(&count, &size))
 	d["ObjectCount"] = count
