@@ -18,24 +18,6 @@ func guard(n int) {
 		fail(n, "دسترسی، تنظیمات و مشخصات فایل را بررسی کنید.", "Check permissions, configuration and file details.")
 	}
 }
-func mediaDesk(r *request) {
-	if r.Method == "POST" {
-		r.require()
-		r.limit("recording", r.library().Rule("player", "writes", 12))
-		if r.PostFormValue("action") != "remove" {
-			r.writable()
-		}
-		guard(r.library().Change(r.Context, r.Request))
-		r.redirect("/sound")
-		return
-	}
-	guard(r.library().List(r.Context, r.data, r.URL.Query().Get("id")))
-	r.render("sound", r.tr("رسانه و آهنگ پروفایل", "Media & profile song"))
-}
-func mediaPlay(r *request) {
-	r.limit("play", r.library().Rule("player", "plays", 180))
-	guard(r.library().Play(r.Context, r.w, r.Request))
-}
 func extensionFile(r *request) {
 	guard(r.library().Asset(r.Context, r.w, r.PathValue("addon"), r.PathValue("file")))
 }
@@ -139,39 +121,6 @@ func privacy(r *request) {
 			r.w.Header().Set("Content-Disposition", "attachment; filename=broka-account.json")
 			writeJSON(r, out)
 			return
-		case "samples", "rhythm":
-			if r.MessengerOnly || r.data["LabURL"] == nil || !r.flag("review") {
-				denied()
-			}
-			ids := []int64{}
-			for _, s := range r.PostForm["sample"] {
-				ids = append(ids, num(s))
-			}
-			if len(ids) == 0 || len(ids) > r.library().Rule("lab", "count", 30) {
-				invalid()
-			}
-			if r.PostFormValue("action") == "rhythm" {
-				counts := [5]int{}
-				for _, row := range r.samples() {
-					if slices.Contains(ids, row["id"].(int64)) {
-						counts[row["slot"].(int32)]++
-						if row["root"] == true {
-							counts[4]++
-						}
-					}
-				}
-				r.w.Header().Set("Content-Disposition", "attachment; filename=rhythm.json")
-				writeJSON(r, counts)
-				return
-			}
-			r.w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-			r.w.Header().Set("Content-Disposition", "attachment; filename=selected.txt")
-			for _, row := range r.samples() {
-				if slices.Contains(ids, row["id"].(int64)) {
-					r.w.Write([]byte(row["body"].(string) + "\n"))
-				}
-			}
-			return
 		default:
 			invalid()
 		}
@@ -181,20 +130,7 @@ func privacy(r *request) {
 	r.data["Saved"] = r.URL.Query().Has("saved")
 	r.data["Privacy"] = r.one("SELECT private_profile,profile_members,directory,activity_visible,photo_members,allow_dm,contacts_only,allow_invite,quiet_reading FROM users WHERE id=$1", r.uid)
 	r.data["Blocked"] = r.rows("SELECT u.id,u.name FROM relations l JOIN users u ON u.id=l.other WHERE l.uid=$1 AND l.kind='ignore' ORDER BY u.name LIMIT 200", r.uid)
-	if !r.MessengerOnly && r.data["LabURL"] != nil && r.URL.Query().Has("lab") {
-		r.data["Samples"] = r.samples()
-		r.data["Review"] = true
-	}
 	r.render("privacy", r.tr("حریم خصوصی و داده‌ها", "Privacy & data"))
-}
-func (r *request) samples() []M {
-	ids := []int64{}
-	for id, isPublic := range r.public {
-		if isPublic {
-			ids = append(ids, id)
-		}
-	}
-	return r.rows("SELECT p.id,p.body,p.root,(extract(hour FROM p.created AT TIME ZONE 'UTC')::int/6) AS slot FROM posts p JOIN topics t ON t.id=p.tid WHERE p.uid=$1 AND t.cid=ANY($2::bigint[]) AND NOT t.hidden AND NOT p.hidden AND NOT p.pending ORDER BY p.id DESC LIMIT $3", r.uid, ids, r.library().Rule("lab", "count", 30))
 }
 func iconsFor(html string, labels map[string]any) string {
 	for k, item := range labels {

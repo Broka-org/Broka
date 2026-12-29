@@ -119,6 +119,9 @@ func manage(parent context.Context, v url.Values, d map[string]any) (string, err
 	ctx, cancel := context.WithTimeout(parent, 30*time.Minute)
 	defer cancel()
 	id, op := v.Get("service"), v.Get("mode")
+	if op == "pages" || strings.HasSuffix(op, "-page") {
+		return pageAction(ctx, v, d)
+	}
 	switch op {
 	case "prepare":
 		if v.Get("approval") != "upgrade" || !canPrepare() {

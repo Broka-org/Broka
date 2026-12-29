@@ -3,6 +3,7 @@ package main
 
 import (
 	"broka/internal/blog"
+	"broka/internal/engine"
 	"broka/internal/library"
 	"broka/internal/platform"
 	"context"
@@ -105,7 +106,7 @@ func run() error {
 		go a.Run(ctx)
 	}
 	go library.Offload(ctx, a.DB, true)
-	s := &http.Server{Addr: env("LISTEN", ":3001"), Handler: a.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 60 * time.Second, WriteTimeout: 75 * time.Second, IdleTimeout: 60 * time.Second}
+	s := &http.Server{Addr: env("LISTEN", ":3001"), Handler: engine.Attach(ctx, a.DB, "blog", a.Base, a.Handler()), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 60 * time.Second, WriteTimeout: 75 * time.Second, IdleTimeout: 60 * time.Second}
 	wrapped, proxyError := platform.ProxyHandler(s.Handler, os.Getenv("BROKA_TRUSTED_PROXIES"))
 	if proxyError != nil {
 		return proxyError

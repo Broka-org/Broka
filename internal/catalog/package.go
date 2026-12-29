@@ -56,6 +56,15 @@ func (x Index) Validate() error {
 		return nil
 	}
 	for _, i := range x.Items {
+		if i.Kind == "runtime" {
+			if (i.ID != "forum-engine" && i.ID != "blog-engine") || i.File != i.ID+"-linux-amd64" || i.Revision != 0 || i.Engine {
+				return invalid
+			}
+			continue
+		}
+		if i.Engine && i.Kind != "plugin" {
+			return invalid
+		}
 		if i.Kind != "program" && i.Revision != 0 && visit(i) != nil {
 			return invalid
 		}

@@ -55,6 +55,9 @@ func publish() {
 	var payloads map[string][]byte
 	if *mode != "programs" {
 		x.Items, payloads = review()
+		for _, id := range []string{"forum-engine", "blog-engine"} {
+			x.Items = append(x.Items, catalog.Item{ID: id, File: id + "-linux-amd64", Kind: "runtime", Name: "پردازشگر افزونه‌ها", English: "Extension runtime"})
+		}
 	}
 	if *mode != "packages" {
 		for _, a := range [][3]string{{"broka", "انجمن", "Forum"}, {"blog", "وبلاگ", "Blog"}, {"broka-setup", "بروکاور", "Brokaver"}, {"convert", "مبدل", "Converter"}} {
@@ -64,7 +67,7 @@ func publish() {
 	check(os.Mkdir(*dir, 0755))
 	for n, i := range x.Items {
 		b := payloads[i.ID]
-		if i.Kind == "program" {
+		if i.Kind == "program" || i.Kind == "runtime" {
 			b = read(filepath.Join(*bin, i.ID))
 		}
 		x.Items[n].Bytes = int64(len(b))

@@ -168,12 +168,9 @@ func (r *request) publish(tid int64, d draft) int64 {
 		}
 		tags := clean(d.Tags, 6, 36)
 		if strings.TrimSpace(strings.Join(d.Poll, "")) != "" {
-			r.requirePackage("polls")
+			missing()
 		}
-		poll := clean(d.Poll, r.library().Rule("polls", "options", 8), r.library().Rule("polls", "length", 120))
-		if len(poll) > 0 && !r.library().Policy("polls", "validatePoll", map[string]string{"count": fmt.Sprint(len(poll))}, len(poll) != 1) {
-			invalid()
-		}
+		poll := []string{}
 		r.one("SELECT archived,access FROM categories WHERE id=$1 AND id=ANY($2::bigint[]) FOR SHARE", d.Category, r.scope)
 		if !r.openIDs[d.Category] {
 			denied()
@@ -222,21 +219,12 @@ func topicAction(r *request) {
 	r.tx(func() {
 		t := r.getTopic(id)
 		switch action {
-		case "bookmark", "watch":
-			table := "bookmarks"
-			if action == "watch" {
-				table = "watches"
+		case "watch":
+			if r.exec("DELETE FROM watches WHERE uid=$1 AND tid=$2", r.uid, id) == 0 {
+				r.exec("INSERT INTO watches(uid,tid) VALUES($1,$2)", r.uid, id)
 			}
-			if r.exec("DELETE FROM "+table+" WHERE uid=$1 AND tid=$2", r.uid, id) == 0 {
-				r.exec("INSERT INTO "+table+"(uid,tid) VALUES($1,$2)", r.uid, id)
-			}
-		case "vote":
-			r.writable()
-			r.open(t)
-			v := num(r.PostFormValue("choice"))
-			if v == 0 || r.exec(`INSERT INTO votes(tid,uid,choice) SELECT id,$2,$3::int FROM topics WHERE id=$1 AND cardinality(poll)>=$3 ON CONFLICT(tid,uid) DO UPDATE SET choice=excluded.choice`, id, r.uid, v) == 0 {
-				invalid()
-			}
+		case "bookmark", "vote":
+			missing()
 		case "rename":
 			r.writable()
 			r.open(t)
@@ -292,17 +280,7 @@ func postAction(r *request) {
 		case "rate":
 			r.rate(t, p)
 		case "react":
-			if uid == r.uid {
-				denied()
-			}
-			reaction := r.val("reaction", 1, 30)
-			if reaction != "like" && len(r.rows("SELECT code FROM reactions WHERE code=$1 AND enabled", reaction)) == 0 {
-				invalid()
-			}
-			if r.exec("DELETE FROM likes WHERE pid=$1 AND uid=$2 AND reaction=$3", pid, r.uid, reaction) == 0 {
-				r.exec("INSERT INTO likes(pid,uid,reaction) VALUES($1,$2,$3) ON CONFLICT(pid,uid) DO UPDATE SET reaction=excluded.reaction", pid, r.uid, reaction)
-				r.notify(uid, tid, "like")
-			}
+			missing()
 		case "like":
 			if uid == r.uid {
 				denied()

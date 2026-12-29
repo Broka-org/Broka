@@ -1,12 +1,12 @@
 # Server plugins in Broka 13
 
-A signed bundle can add an HTTP page, JSON endpoints, form actions, an optional site widget and publication rules while the Go service is running. Installation, updates and removal use the same verified catalog as themes. Upgrade the host before upgrading packages from v12. The [package repository](https://github.com/TaymazRa/Broka-Packages) contains working implementations.
+A signed bundle can add an HTTP page, JSON endpoints, form actions, an optional site widget and publication rules while the Go service is running. Installation, updates and removal use the same verified catalog as themes. Upgrade the host before upgrading packages from v12. The [package repository](https://github.com/Broka-org/Broka-Packages) contains working implementations.
 
 | Bundle | Access | Data and behavior |
 |---|---|---|
-| [notebook](https://github.com/TaymazRa/Broka-Packages/tree/main/plugins/notebook) | Member | Private notes in three sections per user, clearable through the form |
-| [bulletin](https://github.com/TaymazRa/Broka-Packages/tree/main/plugins/bulletin) | Public, administrator writes | Bilingual announcement, read-only widget and `/x/bulletin/feed` JSON endpoint |
-| [editorial-policy](https://github.com/TaymazRa/Broka-Packages/tree/main/plugins/editorial-policy) | Publication hook | Checks minimum body length in bytes for non-admin topics and published articles |
+| [notebook](https://github.com/Broka-org/Broka-Packages/tree/main/plugins/notebook) | Member | Private notes in three sections per user, clearable through the form |
+| [bulletin](https://github.com/Broka-org/Broka-Packages/tree/main/plugins/bulletin) | Public, administrator writes | Bilingual announcement, read-only widget and `/x/bulletin/feed` JSON endpoint |
+| [editorial-policy](https://github.com/Broka-org/Broka-Packages/tree/main/plugins/editorial-policy) | Publication hook | Checks minimum body length in bytes for non-admin topics and published articles |
 
 ## Build and install
 
@@ -39,4 +39,4 @@ Writes replace one JSONB object inside a transaction with a row lock and catalog
 
 Only the signing authority can approve packages. No arbitrary SQL, OS, file or network bindings are exposed to Lua. Signed client scripts have the application's origin privileges. Treat templates and scripts as trusted code. Keep signing keys offline. Scope access at the host and avoid secrets in plugin state. Site state may be public and personal state is visible to database operators.
 
-Several older features still use compiled Go adapters for their routes, database operations, jobs, payments, network and messaging. The packages supply their views, client assets, policies, limits and selected parameterized reads. Existing read contracts are pinned in `internal/library/contracts.go`. Changing a native capability or adding a new privileged operation requires reviewing and updating that adapter. See [security](../SECURITY.md) for additional limits.
+Legacy routes, SQL contracts, payments and adapter jobs are maintained in [Broka Plugins](https://github.com/Broka-org/Broka-Plugins/tree/main/backend). The publisher builds separate Linux amd64 processes from the reviewed SDK and plugin controllers. Engine packages have `Engine: true` in the signed index. Each product shares one native process across enabled native packages. The process handles regular product requests while enabled, including the applicable authentication and access checks. The host retains package management, static files and a health endpoint. A signed native process has the same privileges as the application. Review code and key ownership accordingly. New platform capabilities that change the underlying protocol or shared database schema can still require an SDK or database migration.

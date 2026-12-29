@@ -24,6 +24,7 @@ import (
 	"broka/internal/platform"
 	"broka/internal/store"
 	"broka/web"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -31,23 +32,17 @@ import (
 
 type M = map[string]any
 type App struct {
-	MessengerClient           []byte
 	packages                  library.Engine
 	MessengerOnly             bool
 	BlogURL, SyncKey          string
 	IdentityKey, BlogEndpoint string
-	PushPublic                string
-	Billing                   Billing
 	MFAKey                    []byte
 	OIDC                      *Connector
 	publicSummary             summary
 	replies                   replyQueues
-	chatHub                   chatHub
 	Mailer                    Mailer
-	Telegram                  Telegram
 	DB                        *pgxpool.Pool
 	Base, BotToken            string
-	BotID                     int64
 	tpl                       *template.Template
 }
 type request struct {
@@ -227,20 +222,11 @@ type endpoint func(*request)
 func (a *App) Handler() http.Handler {
 	a.tpl = PackageTemplates()
 	mux := http.NewServeMux()
-	if a.MessengerOnly {
-		mux.HandleFunc("GET /static/messenger.js", func(w http.ResponseWriter, q *http.Request) {
-			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-			w.Header().Set("Cache-Control", "private, no-cache")
-			w.Write(a.MessengerClient)
-		})
-	}
 	mux.HandleFunc("GET /sw.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/javascript")
 		b, _ := web.FS.ReadFile("static/sw.js")
 		w.Write(b)
 	})
-	mux.HandleFunc("POST /billing/stripe", a.withPackage("memberships", a.stripe))
-	mux.HandleFunc("POST /api/v1/ecosystem/blog", a.withPackage("bridge", a.syncArticle))
 	mux.Handle("POST /sso/exchange", a.federation())
 	assets, _ := fs.Sub(web.FS, "static")
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(assets)))
@@ -256,48 +242,32 @@ func (a *App) Handler() http.Handler {
 	for pattern, h := range map[string]endpoint{
 		"GET /x/{addon}": extensionPage, "POST /x/{addon}": extensionPage,
 		"GET /x/{addon}/{path...}": extensionPage, "POST /x/{addon}/{path...}": extensionPage,
-		"GET /sound": mediaDesk, "POST /sound": mediaDesk, "GET /play/{id}": mediaPlay, "GET /extension/{addon}/{file}": extensionFile, "GET /extension/{file}": extensionFile, "POST /extensions": extensions, "GET /extensions": extensions,
+		"GET /extension/{addon}/{file}": extensionFile, "GET /extension/{file}": extensionFile, "POST /extensions": extensions, "GET /extensions": extensions,
 		"GET /privacy": privacy, "POST /privacy": privacy,
-		"GET /messenger": messengerHome, "GET /messenger/account": messengerAccount, "POST /messenger/account": messengerAccount, "POST /messenger/members": messengerMembers, "GET /messenger/poll": messengerPoll,
-		"GET /messenger/manage": messengerManage, "POST /messenger/manage": messengerManage,
 		"GET /{$}": feed, "GET /categories": categories, "GET /members": members, "GET /u/{id}": profile, "GET /new": compose, "GET /t/{id}": thread, "GET /image/{id}": picture,
 		"GET /recover": recoverPage, "POST /forgot": forgot, "POST /recover": resetPassword,
 		"GET /login": authPage, "GET /register": authPage, "POST /login": login, "POST /register": register, "POST /logout": logout,
 		"POST /sso/start": forumSSO, "GET /sso/authorize": forumSSO, "POST /sso/authorize": forumSSO, "GET /sso/callback": forumSSO,
 		"POST /sso/admin": forumSSOAdmin, "POST /sso/account": forumIdentityAccount,
-		"GET /chat": chat, "POST /chat": chat, "GET /display": display, "POST /display": display, "GET /account": account, "POST /account": updateProfile, "POST /password": password, "POST /language": language,
+		"GET /display": display, "POST /display": display, "GET /account": account, "POST /account": updateProfile, "POST /password": password, "POST /language": language,
 		"POST /topics": create, "POST /t/{id}/reply": reply, "POST /t/{id}/action": topicAction, "POST /p/{id}": postAction, "GET /p/{id}/history": history,
-		"GET /notifications": notifications, "POST /read": read, "GET /messages": messages, "POST /messages": sendMail,
+		"GET /notifications": notifications, "POST /read": read,
 		"GET /security": securityPage, "POST /security": securityAction, "GET /verify": verifyEmail, "POST /verify": verifyEmail,
 		"GET /challenge": challenge, "POST /challenge": challenge, "POST /connect": connect, "GET /connect/redirect": connectRedirect, "GET /connect/callback": callback,
-		"POST /collections": collection, "GET /activity": discover, "POST /preferences": preferences, "POST /relation/{id}": relation, "POST /subscribe/{id}": watchCategory, "GET /rooms": roomList, "POST /rooms": rooms,
-		"GET /upgrades": upgrades, "POST /checkout": checkout, "POST /device": device, "GET /avatar/{id}": portrait, "GET /brand.png": logo, "GET /favicon.png": logo, "GET /gallery": gallery, "GET /media/{id}": media, "GET /library": resourceLibrary, "GET /download/{id}": download, "POST /resources/{id}": resourceAction, "GET /admin/style": exportStyle, "GET /admin": admin, "POST /admin": manage,
-		"GET /sitemap.xml": sitemap, "GET /robots.txt": robots, "GET /feed.xml": rss, "GET /legacy/{source}/{id}": legacy,
-		"GET /api/v1/topics": apiTopics, "GET /api/v1/topics/{id}": apiThread, "POST /api/v1/topics": botPost, "POST /api/v1/topics/{id}/replies": botPost,
-		"POST /preview": preview, "POST /api/v1/telegram": telegram, "GET /p/{id}": permalink,
+		"POST /preferences": preferences, "POST /relation/{id}": relation, "POST /subscribe/{id}": watchCategory,
+		"GET /avatar/{id}": portrait, "GET /brand.png": logo, "GET /favicon.png": logo, "GET /media/{id}": media, "GET /admin/style": exportStyle, "GET /admin": admin, "POST /admin": manage,
+		"GET /sitemap.xml": sitemap, "GET /robots.txt": robots, "GET /legacy/{source}/{id}": legacy,
+
+		"POST /preview": preview, "GET /p/{id}": permalink,
 	} {
-		if a.MessengerOnly && pattern == "GET /{$}" {
-			h = messengerHome
-		}
-		if !a.MessengerOnly && strings.HasSuffix(pattern, "/messenger/manage") {
-			continue
-		}
 		mux.Handle(pattern, a.wrap(h))
 	}
 	// Bound parallel dynamic and multipart work independently per replica.
 	active, uploads := make(chan struct{}, 256), make(chan struct{}, 16)
-	streams := make(chan struct{}, 1024)
 	large := make(chan struct{}, 3)
 	return http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
-		if a.MessengerOnly && !messengerOnly(q.URL.Path) {
-			http.NotFound(w, q)
-			return
-		}
 		if !strings.HasPrefix(q.URL.Path, "/static/") && q.URL.Path != "/healthz" {
 			gates := []chan struct{}{active}
-			if q.Method == http.MethodGet && q.URL.Path == "/chat" && q.URL.Query().Has("events") {
-				gates[0] = streams
-			}
 			if q.Method == "POST" && strings.HasPrefix(q.Header.Get("Content-Type"), "multipart/") {
 				gates = append(gates, uploads)
 				if q.URL.Path == "/sound" {
@@ -321,9 +291,6 @@ func (a *App) Handler() http.Handler {
 			if origin := a.federation().Origin(); origin != "" {
 				destinations += " " + origin + "/sso/"
 			}
-		}
-		if a.Billing.active() && q.URL.Path == "/upgrades" {
-			destinations += " https://checkout.stripe.com"
 		}
 		if a.OIDC != nil && (q.URL.Path == "/login" || q.URL.Path == "/security") {
 			if u, e := url.Parse(a.OIDC.oauth.Endpoint.AuthURL); e == nil && u.Scheme == "https" && !strings.ContainsAny(u.Host, "; '") {
@@ -391,17 +358,7 @@ func (a *App) wrap(h endpoint) http.HandlerFunc {
 				limit = (int64(r.data["Config"].(M)["media_mb"].(int32)) + 1) << 20
 			}
 			q.Body = http.MaxBytesReader(w, q.Body, limit)
-			if api {
-				if q.Pattern == "POST /api/v1/telegram" {
-					if !equal(a.Telegram.Secret, q.Header.Get("X-Telegram-Bot-Api-Secret-Token")) || a.BotID == 0 {
-						denied()
-					}
-				} else if !equal(a.BotToken, strings.TrimPrefix(q.Header.Get("Authorization"), "Bearer ")) || !strings.HasPrefix(q.Header.Get("Authorization"), "Bearer ") || a.BotID == 0 {
-					denied()
-				}
-				r.uid = r.id("SELECT id FROM users WHERE id=$1 AND role='bot' AND NOT banned", a.BotID)
-				r.bot = true
-			} else {
+			{
 				if strings.HasPrefix(q.Header.Get("Content-Type"), "multipart/form-data") {
 					if q.ParseMultipartForm(limit) != nil {
 						invalid()
@@ -418,7 +375,6 @@ func (a *App) wrap(h endpoint) http.HandlerFunc {
 		}
 		r.tpl = r.library().Load(ctx, r.data)
 		r.localize()
-		r.checkPackage()
 		r.loadScope()
 		h(r)
 	}
@@ -461,7 +417,7 @@ func (r *request) render(view, title string) {
 	d := r.data
 	r.identityInfo()
 	d["MessengerOnly"] = r.MessengerOnly
-	d["SecureView"] = view == "messages" || view == "rooms" || view == "chat"
+
 	d["View"] = view
 	d["Widgets"] = r.library().Widgets(r.Context, view, r.loc.Code)
 	d["Title"] = title
@@ -469,7 +425,6 @@ func (r *request) render(view, title string) {
 	d["UID"] = r.uid
 	d["Staff"] = r.level == 2
 	d["Admin"] = r.admin
-	d["Payments"] = r.Billing.active()
 	d["Connect"] = r.OIDC != nil
 	d["EmailRecovery"] = r.Mailer != nil
 	d["CSRF"] = r.csrf
@@ -491,17 +446,8 @@ func (r *request) render(view, title string) {
 		d["Desc"] = r.tr(c["intro_fa"].(string), c["intro_en"].(string))
 	}
 
-	if !r.MessengerOnly && r.library().Policy("discovery", "showDiscovery", map[string]string{"scope": fmt.Sprint(len(r.scope)), "view": view}, len(r.scope) > 0) {
-		r.summaries(view == "feed")
-	}
-	if view == "feed" {
-		trending, _ := d["Trending"].([]M)
-		leaders, _ := d["Leaders"].([]M)
-		cfg := d["Config"].(M)
-		d["ShowRail"] = len(trending)+len(leaders) > 0 || (r.library().Policy("sponsor", "showBanner", map[string]string{"label": fmt.Sprint(cfg["sponsor"]), "url": fmt.Sprint(cfg["sponsor_url"])}, cfg["sponsor"] != "" && cfg["sponsor_url"] != ""))
-	}
 	if r.uid > 0 {
-		d["Unread"] = r.id(`SELECT (SELECT count(*) FROM notices n JOIN topics t ON t.id=n.tid JOIN categories c ON c.id=t.cid WHERE n.uid=$1 AND n.unread AND NOT t.hidden AND c.id=ANY($2::bigint[]))+(SELECT count(*) FROM mail WHERE $3 AND recipient=$1 AND unread)`, r.uid, r.scope, r.has("messenger"))
+		d["Unread"] = r.id(`SELECT (SELECT count(*) FROM notices n JOIN topics t ON t.id=n.tid JOIN categories c ON c.id=t.cid WHERE n.uid=$1 AND n.unread AND NOT t.hidden AND c.id=ANY($2::bigint[]))`, r.uid, r.scope)
 		if r.Header.Get("Sec-GPC") != "1" {
 			r.exec("UPDATE users SET seen=now() WHERE id=$1 AND NOT quiet_reading AND seen<now()-interval '3 minutes'", r.uid)
 		}

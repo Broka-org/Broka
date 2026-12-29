@@ -1,7 +1,6 @@
 package forum
 
 import (
-	"fmt"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -151,83 +150,4 @@ func watchCategory(r *request) {
 		r.exec("INSERT INTO category_watches VALUES($1,$2) ON CONFLICT DO NOTHING", r.uid, id)
 	}
 	r.back()
-}
-func discover(r *request) {
-	r.data["Searches"] = r.rows(r.library().Query("activity", "collections"), r.uid)
-	mode := r.URL.Query().Get("mode")
-	sql := r.library().Query("activity", "events")
-	if mode == "following" {
-		r.require()
-		sql += " AND EXISTS(SELECT FROM relations WHERE uid=$2 AND other=p.uid AND kind='follow')"
-	}
-	if before := num(r.URL.Query().Get("before")); before > 0 {
-		sql += fmt.Sprintf(" AND p.id<%d", before)
-	}
-	size := r.library().Rule("activity", "pageSize", 30)
-	items := r.rows(sql+fmt.Sprintf(" ORDER BY p.id DESC LIMIT %d", size+1), r.scope, r.uid)
-	if len(items) > size {
-		r.data["Older"] = queryURL(r.URL.RequestURI(), "before", fmt.Sprint(items[size-1]["id"]))
-		items = items[:size]
-	}
-	r.data["Activity"] = items
-	r.data["Following"] = mode == "following"
-	r.render("activity", r.tr("تازه‌های انجمن", "Latest activity"))
-}
-
-func roomList(r *request) {
-	r.require()
-	r.data["Rooms"] = r.rows("SELECT r.*,p.starred FROM rooms r JOIN participants p ON p.room=r.id WHERE p.uid=$1 ORDER BY p.starred DESC,r.updated DESC LIMIT 100", r.uid)
-	if id := num(r.URL.Query().Get("id")); id > 0 {
-		r.data["Room"] = r.one("SELECT r.*,r.seal_id::text AS seal,p.starred FROM rooms r JOIN participants p ON p.room=r.id WHERE p.uid=$1 AND r.id=$2", r.uid, id)
-		r.data["People"] = r.rows("SELECT u.name,u.id FROM participants p JOIN users u ON u.id=p.uid WHERE room=$1 ORDER BY p.joined", id)
-		r.data["Chat"] = r.messagePage(r.rows("SELECT rp.id,rp.uid,rp.sealed,rp.body,rp.at,u.name,u.avatar,'group:'||rm.seal_id::text AS scope FROM room_posts rp JOIN users u ON u.id=rp.uid JOIN rooms rm ON rm.id=rp.room JOIN participants p ON p.room=rp.room AND p.uid=$2 WHERE rp.room=$1 AND rp.id>p.first_sealed AND rp.id<$3 ORDER BY rp.id DESC LIMIT 51", id, r.uid, r.messageCursor()))
-	}
-	r.render("rooms", r.tr("مکالمه‌های گروهی", "Group conversations"))
-}
-func rooms(r *request) {
-	r.writable()
-	r.limit("rooms", 20)
-	id := num(r.PostFormValue("room"))
-	act := r.val("action", 1, 20)
-	r.tx(func() {
-		if act == "create" {
-			if !roomToken.MatchString(r.PostFormValue("seal")) {
-				invalid()
-			}
-			id = r.id("INSERT INTO rooms(subject,owner,seal_id) VALUES($1,$2,$3::uuid) RETURNING id", r.val("subject", 2, 120), r.uid, r.PostFormValue("seal"))
-			r.exec("INSERT INTO participants(room,uid) VALUES($1,$2)", id, r.uid)
-		}
-		room := r.one("SELECT r.owner FROM rooms r JOIN participants p ON p.room=r.id WHERE p.uid=$1 AND r.id=$2 FOR UPDATE OF r", r.uid, id)
-		switch act {
-		case "create", "invite":
-			if room["owner"] != r.uid {
-				denied()
-			}
-			if r.id("SELECT count(*) FROM participants WHERE room=$1", id) >= 30 {
-				invalid()
-			}
-			if r.exec(`INSERT INTO participants(room,uid,first_sealed) SELECT $1,u.id,(SELECT coalesce(max(id),0) FROM room_posts WHERE room=$1) FROM users u JOIN messenger_keys k ON k.uid=u.id WHERE lower(name)=lower($2) AND NOT banned AND listed AND allow_dm AND allow_invite AND pass IS NOT NULL AND (NOT contacts_only OR EXISTS(SELECT FROM relations WHERE uid=u.id AND other=$3 AND kind='follow')) AND NOT EXISTS(SELECT FROM relations WHERE ((uid=u.id AND other=$3) OR (uid=$3 AND other=u.id)) AND kind='ignore')`, id, r.val("name", 2, 40), r.uid) != 1 {
-				invalid()
-			}
-			if act == "invite" {
-				return
-			}
-			fallthrough
-		case "send":
-			body := r.sealed("group", id, 5000)
-			r.exec("INSERT INTO room_posts(room,uid,body,sealed) VALUES($1,$2,$3,true)", id, r.uid, body)
-			r.exec("UPDATE rooms SET updated=now() WHERE id=$1", id)
-		case "star":
-			r.exec("UPDATE participants SET starred=NOT starred WHERE uid=$1 AND room=$2", r.uid, id)
-		case "leave":
-			r.exec("DELETE FROM participants WHERE uid=$1 AND room=$2", r.uid, id)
-			if room["owner"] == r.uid {
-				r.exec("UPDATE rooms SET owner=coalesce((SELECT uid FROM participants WHERE room=$1 ORDER BY joined LIMIT 1),owner) WHERE id=$1", id)
-			}
-			id = 0
-		default:
-			invalid()
-		}
-	})
-	r.redirect(fmt.Sprintf("/rooms?id=%d", id))
 }

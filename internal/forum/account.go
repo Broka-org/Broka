@@ -158,32 +158,8 @@ func notifications(r *request) {
 func read(r *request) {
 	r.require()
 	r.exec("UPDATE notices SET unread=false WHERE uid=$1", r.uid)
-	r.exec("UPDATE mail SET unread=false WHERE recipient=$1", r.uid)
 	r.back()
 }
-func messages(r *request) {
-	r.require()
-	to := num(r.URL.Query().Get("to"))
-	if to > 0 {
-		r.data["To"] = r.one("SELECT id,name FROM users WHERE id=$1 AND NOT banned AND listed", to)
-	}
-	r.data["Items"] = r.messagePage(r.rows(`SELECT m.*,'dm:'||least(m.sender,m.recipient)||':'||greatest(m.sender,m.recipient) AS scope,u.name,u.avatar,u.id AS other FROM mail m JOIN users u ON u.id=CASE WHEN sender=$1 THEN recipient ELSE sender END WHERE (sender=$1 OR recipient=$1) AND ($2::bigint=0 OR u.id=$2) AND m.id<$3 ORDER BY m.id DESC LIMIT 51`, r.uid, to, r.messageCursor()))
-	r.render("messages", r.tr("پیام‌های خصوصی", "Private messages"))
-}
-func sendMail(r *request) {
-	r.writable()
-	r.limit("mail", 10)
-	to := num(r.PostFormValue("to"))
-	if to == r.uid {
-		invalid()
-	}
-	r.tx(func() {
-		body := r.sealed("dm", to, 5000)
-		r.exec("INSERT INTO mail(sender,recipient,body,sealed) VALUES($1,$2,$3,true)", r.uid, to, body)
-	})
-	r.redirect(fmt.Sprintf("/messages?to=%d", to))
-}
-
 func portrait(r *request) {
 	p := r.one("SELECT picture FROM portraits v JOIN users u ON u.id=v.uid WHERE v.id=$1 AND u.listed AND NOT u.banned AND (u.id=$2 OR (NOT u.private_profile AND (NOT u.photo_members OR $2>0) AND (NOT u.profile_members OR $2>0) AND NOT EXISTS(SELECT FROM relations WHERE kind='ignore' AND ((uid=u.id AND other=$2) OR (uid=$2 AND other=u.id)))))", r.pathID(), r.uid)
 	r.w.Header().Set("Content-Type", "image/jpeg")

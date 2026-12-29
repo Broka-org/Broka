@@ -238,6 +238,10 @@ func main() {
 	var e error
 	*target, e = filepath.Abs(*target)
 	check(e)
+	if *run == "pages" {
+		check(servePages())
+		return
+	}
 	if *run != "" {
 		s, e := current(*run)
 		check(e)

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"broka/internal/engine"
 	"broka/internal/library"
 	"context"
 	"encoding/hex"
@@ -10,7 +11,6 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
-	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -21,7 +21,7 @@ import (
 	"broka/internal/forum"
 	"broka/internal/platform"
 	"broka/internal/store"
-	webpush "github.com/SherClockHolmes/webpush-go"
+
 	"github.com/jackc/pgx/v5"
 )
 
@@ -47,17 +47,9 @@ func run() error {
 		cmd = os.Args[1]
 	}
 	switch cmd {
-	case "packages", "admin", "bot", "migrate", "push-keys", "reset", "serve", "worker":
+	case "packages", "admin", "migrate", "reset", "serve", "worker":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
-	}
-	if cmd == "push-keys" {
-		priv, pub, e := webpush.GenerateVAPIDKeys()
-		if e != nil {
-			return e
-		}
-		fmt.Printf("BROKA_PUSH_PUBLIC=%s\nBROKA_PUSH_PRIVATE=%s\n", pub, priv)
-		return nil
 	}
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
@@ -131,13 +123,6 @@ func run() error {
 			_, err := tx.Exec(ctx, "DELETE FROM sessions WHERE uid=$1", id)
 			return err
 		})
-	case "bot":
-		var id int64
-		err = db.QueryRow(ctx, "INSERT INTO users(name,role) VALUES($1,'bot') RETURNING id", env("BROKA_NAME", "Broka Bot")).Scan(&id)
-		if err == nil {
-			fmt.Println("BROKA_BOT_ID=" + fmt.Sprint(id))
-		}
-		return err
 	case "serve", "worker":
 	}
 	base := strings.TrimRight(env("BASE_URL", "http://localhost:3000"), "/")
@@ -145,14 +130,7 @@ func run() error {
 	if e != nil || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "https" && u.Scheme != "http") {
 		return fmt.Errorf("BASE_URL must be an HTTP(S) origin")
 	}
-	worker, err := bridge.New(ctx, db, base, os.Getenv("BROKA_PLUGINS"))
-	if err != nil {
-		return err
-	}
-	worker.Push = bridge.PushConfig{Public: os.Getenv("BROKA_PUSH_PUBLIC"), Private: os.Getenv("BROKA_PUSH_PRIVATE"), Contact: os.Getenv("BROKA_PUSH_CONTACT")}
-	if worker.Push.Public != "" && (worker.Push.Private == "" || worker.Push.Contact == "" || u.Scheme != "https") {
-		return fmt.Errorf("push needs HTTPS, VAPID keys and contact")
-	}
+	worker := bridge.New(db, base)
 	var mailer forum.Mailer
 	if addr := os.Getenv("BROKA_SMTP_ADDR"); addr != "" {
 		if u.Scheme != "https" {
@@ -172,28 +150,7 @@ func run() error {
 	if os.Getenv("BROKA_WORKER") != "off" {
 		go worker.Run(ctx)
 	}
-	bot, _ := strconv.ParseInt(os.Getenv("BROKA_BOT_ID"), 10, 64)
-	token := os.Getenv("BROKA_BOT_TOKEN")
-	if token != "" && (len(token) < 32 || bot <= 0) {
-		return fmt.Errorf("bot needs BROKA_BOT_ID and a token of at least 32 bytes")
-	}
-	app := forum.App{PushPublic: worker.Push.Public, DB: db, Base: base, BotID: bot, BotToken: token}
-	if secret := os.Getenv("BROKA_TG_SECRET"); secret != "" {
-		chat, _ := strconv.ParseInt(os.Getenv("BROKA_TG_CHAT"), 10, 64)
-		sender, _ := strconv.ParseInt(os.Getenv("BROKA_TG_SENDER"), 10, 64)
-		category, _ := strconv.ParseInt(os.Getenv("BROKA_TG_CATEGORY"), 10, 64)
-		if bot <= 0 || len(secret) < 32 || chat == 0 || sender <= 0 || category <= 0 {
-			return fmt.Errorf("invalid incoming Telegram configuration")
-		}
-		app.Telegram = forum.Telegram{Secret: secret, Chat: chat, Sender: sender, Category: category}
-	}
-	if key := os.Getenv("BROKA_STRIPE_KEY"); key != "" {
-		secret := os.Getenv("BROKA_STRIPE_WEBHOOK")
-		if len(secret) < 24 || u.Scheme != "https" {
-			return fmt.Errorf("Stripe needs HTTPS and a signing secret")
-		}
-		app.Billing = forum.Billing{Key: key, SigningSecret: secret}
-	}
+	app := forum.App{DB: db, Base: base}
 	if key := os.Getenv("BROKA_MFA_KEY"); key != "" {
 		app.MFAKey, err = hex.DecodeString(key)
 		if err != nil || len(app.MFAKey) != 32 {
@@ -226,7 +183,7 @@ func run() error {
 	}
 	go library.Offload(ctx, db, false)
 	go app.RunIdentity(ctx)
-	var handler http.Handler = app.Handler()
+	var handler http.Handler = engine.Attach(ctx, db, "forum", base, app.Handler())
 	if blogDSN != "" {
 		journal, e := blog.Open(ctx, blogDSN, blog.Config{Base: app.BlogURL, Forum: base, Key: app.SyncKey, IdentityKey: app.IdentityKey, Endpoint: os.Getenv("BROKA_FORUM_ENDPOINT")})
 		if e != nil {
@@ -238,7 +195,7 @@ func run() error {
 			go journal.Run(ctx)
 		}
 		gateway := http.NewServeMux()
-		gateway.Handle("/blog/", journal.Handler())
+		gateway.Handle("/blog/", engine.Attach(ctx, journal.DB, "blog", app.BlogURL, journal.Handler()))
 		gateway.Handle("/", handler)
 		handler = gateway
 	}

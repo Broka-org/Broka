@@ -126,12 +126,6 @@ func securityPage(r *request) {
 	d["SecurityLog"] = r.rows("SELECT kind,at,agent FROM security_events WHERE uid=$1 ORDER BY id DESC LIMIT 15", r.uid)
 	d["Security"] = r.one(`SELECT verified,EXISTS(SELECT FROM factors WHERE uid=$1 AND enabled) AS mfa,
  EXISTS(SELECT FROM identities WHERE uid=$1) AS connected,(SELECT count(*) FROM recovery_codes WHERE uid=$1) AS remaining FROM users WHERE id=$1`, r.uid)
-	d["PushKey"] = r.PushPublic
-	if r.has("push") && r.PushPublic != "" {
-		d["PushEnabled"] = r.one("SELECT EXISTS(SELECT FROM devices d JOIN sessions s ON s.id=d.sid WHERE s.token=$1) AS active", digest(r.cookie("session")))["active"]
-	}
-	d["KeyReady"] = len(r.MFAKey) == 32
-	d["Warnings"] = r.rows("SELECT reason,points,at FROM warnings WHERE uid=$1 ORDER BY id DESC LIMIT 20", r.uid)
 	d["Sent"] = r.URL.Query().Has("sent")
 	r.render("security", r.tr("امنیت و دستگاه‌ها", "Security and devices"))
 }

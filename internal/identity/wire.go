@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"broka/internal/exchange"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

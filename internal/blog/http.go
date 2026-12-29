@@ -153,10 +153,10 @@ func (a *App) Handler() http.Handler {
 	for pattern, fn := range map[string]func(*page){
 		"GET /x/{addon}": extensionPage, "POST /x/{addon}": extensionPage,
 		"GET /x/{addon}/{path...}": extensionPage, "POST /x/{addon}/{path...}": extensionPage,
-		"GET /sound": mediaDesk, "POST /sound": mediaDesk, "GET /play/{id}": mediaPlay, "GET /extension/{addon}/{file}": extensionFile, "GET /extension/{file}": extensionFile, "POST /extensions": extensions, "GET /extensions": extensions,
+		"GET /extension/{addon}/{file}": extensionFile, "GET /extension/{file}": extensionFile, "POST /extensions": extensions, "GET /extensions": extensions,
 		"GET /privacy": privacy, "POST /privacy": privacy,
-		"GET /{$}": home, "GET /p/{slug}": article, "POST /p/{slug}": comment,
-		"GET /feed.xml": feed, "GET /sitemap.xml": sitemap, "GET /robots.txt": robots,
+		"GET /{$}": home, "GET /p/{slug}": article,
+		"GET /sitemap.xml": sitemap, "GET /robots.txt": robots,
 		"GET /sso/authorize": blogSSO, "POST /sso/authorize": blogSSO, "POST /sso/start": blogSSO, "GET /sso/callback": blogSSO,
 		"POST /sso/admin": blogIdentityAdmin, "POST /sso/account": blogIdentityAccount,
 		"GET /studio": studio, "GET /brand.png": brand, "GET /favicon.png": brand, "GET /cover/{id}/{version}": cover, "POST /studio": manage, "POST /login": login, "POST /password": password, "POST /logout": logout,
@@ -265,7 +265,6 @@ func (a *App) wrap(h func(*page)) http.HandlerFunc {
 		}
 		d["Site"] = p.l.T(cfg["fa"].(string), cfg["en"].(string))
 		d["Desc"] = p.l.T(cfg["intro_fa"].(string), cfg["intro_en"].(string))
-		p.checkPackage()
 		h(p)
 	}
 }

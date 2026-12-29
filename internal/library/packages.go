@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/jackc/pgx/v5"
 	"html/template"
 	"net/http"
 	"path"
@@ -15,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // The engine belongs to one service, never to a process-global catalog.
@@ -24,10 +25,11 @@ type Engine struct {
 	cached *snapshot
 }
 type entry struct {
+	engine []byte
 	catalog.Item
-	Bundle  catalog.Bundle
-	raw     []byte
-	queries map[string]string
+	Bundle catalog.Bundle
+	raw    []byte
+
 	rules   M
 	program *program
 }
@@ -129,16 +131,6 @@ func (p Panel) compile(items map[string]entry) (*snapshot, error) {
 		if pack.Kind == "style" {
 			s.styles[id] = [2]string{pack.Name, pack.English}
 			continue
-		}
-		if id == "lab" {
-			var v struct {
-				Consent, Limit int
-				Sources        []string
-				Transfer       string
-			}
-			if json.Unmarshal(pack.Bundle.Files["policy.json"], &v) != nil || v.Consent != 1 || v.Transfer != "manual" || v.Limit != 30 || !slices.Equal(v.Sources, []string{"own_public_posts"}) {
-				return nil, incompatible
-			}
 		}
 		for _, file := range []string{"shared.html", p.product() + ".html"} {
 			src, ok := pack.Bundle.Files[file]
@@ -321,6 +313,22 @@ func (p Panel) stage(ctx context.Context, id, digest string) (catalog.Index, []b
 	if len(todo) == 0 {
 		return idx, nil, nil, 409
 	}
+	if !p.Standalone {
+		for name, v := range todo {
+			if v.Engine {
+				engine, ok := idx.Find(p.product() + "-engine")
+				if !ok || engine.Kind != "runtime" {
+					return idx, nil, nil, 409
+				}
+				v.engine, e = engine.Get(ctx, base)
+				if e != nil {
+					return idx, nil, nil, 422
+				}
+				todo[name] = v
+				break
+			}
+		}
+	}
 	return idx, receipt, todo, 0
 }
 
@@ -440,6 +448,36 @@ func (p Panel) apply(ctx context.Context, tx pgx.Tx, action, id string, idx cata
 	default:
 		return 422
 	}
+	if !p.Standalone {
+		table := "package_engine"
+		if p.Blog {
+			table = "blog_package_engine"
+		}
+		needed := false
+		for _, v := range installed {
+			if v.Engine {
+				needed = true
+				break
+			}
+		}
+		if !needed {
+			_, e = tx.Exec(ctx, "DELETE FROM "+table)
+			must(e)
+		} else {
+			for _, v := range todo {
+				if len(v.engine) == 0 {
+					continue
+				}
+				artifact, _ := idx.Find(p.product() + "-engine")
+				tag, err := tx.Exec(ctx, "INSERT INTO "+table+"(version,digest,proof,artifact) VALUES($1,$2,$3,$4) ON CONFLICT(singleton) DO UPDATE SET version=excluded.version,digest=excluded.digest,proof=excluded.proof,artifact=excluded.artifact WHERE "+table+".version<excluded.version OR ("+table+".version=excluded.version AND "+table+".digest=excluded.digest)", idx.Version, artifact.SHA256, receipt, v.engine)
+				must(err)
+				if tag.RowsAffected() != 1 {
+					return 409
+				}
+				break
+			}
+		}
+	}
 	if _, err := p.compile(installed); err != nil {
 		return 422
 	}
@@ -471,6 +509,17 @@ func (p Panel) catalog(ctx context.Context, d M) {
 			list = append(list, a)
 		}
 	}
+	if item, ok := x.Find(p.product() + "-engine"); ok && !p.Standalone {
+		table := "package_engine"
+		if p.Blog {
+			table = "blog_package_engine"
+		}
+		var digest string
+		err := p.DB.QueryRow(ctx, "SELECT digest FROM "+table).Scan(&digest)
+		if err == nil || errors.Is(err, pgx.ErrNoRows) {
+			d["EngineUpdate"] = digest != item.SHA256
+		}
+	}
 	d["Available"] = list
 	d["Release"] = x.Version
 	d["CatalogDigest"] = sum(receipt)
@@ -479,57 +528,12 @@ func (p Panel) catalog(ctx context.Context, d M) {
 
 // Only bounded values and known adapter commands are interpreted by the host.
 func (e *entry) validate() error {
-	if b, ok := e.Bundle.Files["queries.json"]; ok {
-		if json.Unmarshal(b, &e.queries) != nil {
-			return incompatible
-		}
-		for name, query := range e.queries {
-			if sum([]byte(query)) != approvedReads[e.ID+"/"+name] {
-				return incompatible
-			}
-		}
-	}
-	for k := range approvedReads {
-		id, name, _ := strings.Cut(k, "/")
-		if e.ID == id && e.queries[name] == "" {
-			return incompatible
-		}
-	}
 	if b, ok := e.Bundle.Files["rules.json"]; ok {
 		if json.Unmarshal(b, &e.rules) != nil || e.rules == nil {
 			return incompatible
 		}
 	}
 	return nil
-}
-
-// Query returns a pinned, parameterized read from the current verified snapshot.
-func (p Panel) Query(id, key string) string {
-	packs, _ := p.Config["_packs"].(map[string]entry)
-	q := packs[id].queries[key]
-	if q == "" {
-		panic(incompatible)
-	}
-	return q
-}
-func (p Panel) rule(id, key string) any {
-	packs, _ := p.Config["_packs"].(map[string]entry)
-	return packs[id].rules[key]
-}
-
-func (p Panel) Rule(id, key string, limit int) int {
-	v, _ := p.rule(id, key).(float64)
-	if int(v) < 2 || v > float64(limit) {
-		return limit
-	}
-	return int(v)
-}
-func (p Panel) Command(name string) string {
-	v, _ := p.rule("telegram", name).(string)
-	if !strings.HasPrefix(v, "/") || len(v) > 30 {
-		return "/" + name
-	}
-	return v
 }
 
 // ValidatePackages checks a complete product catalog without starting a server.

@@ -7,7 +7,7 @@
 | مسیر | مسئولیت |
 |---|---|
 | cmd/blog و internal/blog | بلاگ، تحریریه، زمان‌بندی و همگام‌سازی مقاله و حساب |
-| [مخزن مسنجر](https://github.com/TaymazRa/Broka-Messenger) و internal/messenger | سرویس مسنجر و بررسی بسته‌های امضاشده |
+| [کلاینت مسنجر](https://github.com/Broka-org/Broka-Messenger-Client) و سرور خصوصی | سرویس مسنجر و بررسی بسته‌های امضاشده |
 | cmd/broka | اجرای سرور، عامل صف، ساخت مدیر و بات، بازیابی، مهاجرت طرحواره، دادهٔ نمایشی |
 | internal/forum | گردش درخواست، اعتبارسنجی، نشست و نقش، صفحات، API، قوانین نوشتن و نظارت |
 | internal/store | اتصال pgxpool و مهاجرت نسخه‌بندی‌شدهٔ PostgreSQL با قفل مشترک راه‌اندازی |

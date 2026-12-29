@@ -11,10 +11,10 @@
 {{if not .Index}}<meta name="robots" content="noindex,follow">{{end}}
 <link rel="canonical" href="{{.Canonical}}"><meta property="og:url" content="{{.Canonical}}"><meta property="og:title" content="{{.Title}}"><meta property="og:description" content="{{.Desc}}"><meta property="og:site_name" content="{{.Site}}"><meta property="og:type" content="{{if eq .View "thread"}}article{{else}}website{{end}}">
 {{template "ext-syndication-head" .}}
-<link rel="manifest" href="/static/{{if .MessengerOnly}}messenger{{else}}site{{end}}.webmanifest"><link rel="apple-touch-icon" href="{{if .Config.favicon}}/favicon.png{{else if .Config.logo}}/brand.png{{else}}/static/app192.png{{end}}"><link rel="icon" href="{{if .Config.favicon}}/favicon.png{{else if .Config.logo}}/brand.png{{else}}/static/logo.svg{{end}}">
+<link rel="manifest" href="/static/site.webmanifest"><link rel="apple-touch-icon" href="{{if .Config.favicon}}/favicon.png{{else if .Config.logo}}/brand.png{{else}}/static/app192.png{{end}}"><link rel="icon" href="{{if .Config.favicon}}/favicon.png{{else if .Config.logo}}/brand.png{{else}}/static/logo.svg{{end}}">
 <script defer src="/static/app.js?v=5"></script>
 {{if .Schema}}<script type="application/ld+json">{{.Schema}}</script>{{end}}
-{{template "extension-head" .}}{{if .SecureView}}<script defer src="{{if .MessengerOnly}}/static/messenger.js{{else}}/extension/messenger/messenger.js?v={{.Epoch}}{{end}}"></script>{{end}}</head>
+{{template "extension-head" .}}</head>
 <body data-messenger="{{.MessengerOnly}}" data-corners="{{.Config.corners}}" data-density="{{.L.Density}}" data-unread="{{.Unread}}" data-accent="{{.L.Accent}}">
 <span id="ui-text" hidden data-text-hide='{{T .L "این محتوا پنهان شود؟" "Hide this content?"}}' data-text-draft='{{T .L "پیش‌نویس روی این دستگاه ذخیره شد" "Draft saved on this device"}}' data-text-preview='{{T .L "پیش‌نمایش در دسترس نیست" "Preview unavailable"}}' data-text-copied='{{T .L "پیوند کپی شد" "Copied"}}' data-text-link='{{T .L "پیوند" "Link"}}' data-text-notify='{{T .L "مجوز اعلان را بررسی کنید" "Check notifications permission"}}' data-text-close='{{T .L "بستن" "Close"}}' data-text-prev='{{T .L "قبلی" "Previous"}}' data-text-next='{{T .L "بعدی" "Next"}}' data-text-enlarge='{{T .L "بزرگ‌نمایی تصویر " "Enlarge image "}}'></span>
 {{$e:=.L}}
@@ -77,12 +77,12 @@
 {{if .Queued}}<div class="panel notice">{{ico "clock-3"}}{{T $e "نوشتهٔ شما در صف بررسی مدیران است." "Your post is awaiting approval."}}</div>{{end}}
 {{if .Config.notice}}<div class="panel notice">{{ico "megaphone"}}{{.Config.notice}}</div>{{end}}
 {{if .Config.readonly}}<div class="panel notice">{{ico "lock-keyhole"}}{{T $e "انجمن در حالت فقط خواندنی است." "Posting is paused."}}</div>{{end}}
-{{if .SecureView}}{{template "messenger" .}}{{end}}
-{{if eq .View "extension-page"}}{{.ExtensionPage}}{{else if eq .View "sound"}}{{template "ext-player-media-desk" .}}{{else if eq .View "privacy"}}{{template "privacy" .}}{{else if eq .View "extensions"}}{{template "extension-panel" .}}{{else if eq .View "messenger-admin"}}{{template "messenger-admin" .}}{{else if eq .View "display"}}{{template "display" .}}{{else if eq .View "chat"}}{{template "chat" .}}{{else if eq .View "feed"}}{{template "feed" .}}
+
+{{if eq .View "extension-page"}}{{.ExtensionPage}}{{else if eq .View "sound"}}{{template "ext-player-media-desk" .}}{{else if eq .View "privacy"}}{{template "privacy" .}}{{else if eq .View "extensions"}}{{template "extension-panel" .}}{{else if eq .View "display"}}{{template "display" .}}{{else if eq .View "feed"}}{{template "feed" .}}
 {{else if eq .View "upgrades"}}{{template "ext-memberships-upgrades" .}}
 {{else if eq .View "gallery"}}{{template "ext-gallery-gallery" .}}{{else if eq .View "library"}}{{template "ext-resources-library" .}}
 {{else if eq .View "activity"}}{{template "ext-activity-activity" .}}
-{{else if eq .View "rooms"}}{{template "rooms" .}}
+
 {{else if eq .View "sso"}}{{template "sso-consent" .}}{{else if eq .View "security"}}{{template "security" .}}
 {{else if eq .View "challenge"}}{{template "challenge" .}}
 {{else if eq .View "verify"}}{{template "verify" .}}

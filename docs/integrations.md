@@ -6,14 +6,16 @@
 
 مسیر ‎GET /api/v1/topics‎ فهرست عمومی را با صفحه‌بندی ۱۸ تایی می‌دهد. پارامترهای q، category، tag، author، page و tab قابل استفاده‌اند. مقادیر tab عبارت‌اند از hot، new، unanswered و solved. ‎GET /api/v1/topics/42?page=1‎ تا ۲۵ پست عمومی با Markdown خام برمی‌گرداند. هنگام نمایش آن در سرویس دیگر، خروجی را به طور مستقل امن کنید.
 
+ابزارهای bot و push-keys در پردازشگر امضاشدهٔ forum-engine قرار دارند. فایل متناظر را از کانال بسته‌های هاب بگیرید و امضا و هش را قبل از اجرا بررسی کنید. برای تحویل رویدادهای خروجی، افزونهٔ integrations را نصب کنید.
+
 ## بات ورودی
 
-با ‎bin/broka bot‎ یا فرمان زیر یک هویت با نقش bot ایجاد کنید. شمارهٔ چاپ‌شده را در BROKA_BOT_ID قرار دهید. BROKA_BOT_TOKEN را با دست‌کم ۳۲ بایت تصادفی بسازید و فقط در مخزن اسرار سرور و کلاینت بات قرار دهید. پس از تغییر محیط، سرویس را بازسازی کنید. بات فقط به انجمن‌های عمومی دسترسی دارد و مسدودکردن آن از مدیریت ممکن است.
+با ‎bin/forum-engine bot‎ یا فرمان زیر یک هویت با نقش bot ایجاد کنید. شمارهٔ چاپ‌شده را در BROKA_BOT_ID قرار دهید. BROKA_BOT_TOKEN را با دست‌کم ۳۲ بایت تصادفی بسازید و فقط در مخزن اسرار سرور و کلاینت بات قرار دهید. پس از تغییر محیط، سرویس را بازسازی کنید. بات فقط به انجمن‌های عمومی دسترسی دارد و مسدودکردن آن از مدیریت ممکن است.
 
 </div>
 
 ```bash
-docker compose exec -T forum /broka bot
+bin/forum-engine bot
 
 curl -fsS "$BASE_URL/api/v1/topics" \
   -H "Authorization: Bearer $BROKA_BOT_TOKEN" \
@@ -115,7 +117,7 @@ grep -q '^BROKA_MFA_KEY=' .env || printf 'BROKA_MFA_KEY=%s\n' "$(openssl rand -h
 
 ```bash
 umask 077
-test -e .local/push.env || (mkdir -p .local && bin/broka push-keys > .local/push.env)
+test -e .local/push.env || (mkdir -p .local && bin/forum-engine push-keys > .local/push.env)
 ```
 
 <div dir="rtl">

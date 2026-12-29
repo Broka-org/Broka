@@ -20,6 +20,7 @@ services:
     entrypoint: ["/blog"]
     command: ["serve"]
     read_only: true
+    tmpfs: ["/run/broka:rw,exec,nosuid,nodev,mode=0700,uid=65532,gid=65532,size=128m"]
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     depends_on:
@@ -32,6 +33,7 @@ services:
       BROKA_BLOG_DSN: postgres://blog:${BLOG_POSTGRES_PASSWORD}@blogdb:5432/blog?sslmode=disable&pool_max_conns=8
       BROKA_BLOG_URL: ${BROKA_BLOG_URL:-http://localhost:3001}
       BROKA_FORUM_URL: ${BROKA_FORUM_URL:-}
+      BROKA_ENGINE_DIR: /run/broka
       BROKA_CATALOG: ${BROKA_CATALOG:-}
       BROKA_PACKAGE_CATALOG: ${BROKA_PACKAGE_CATALOG:-}
       BROKA_RELEASE_KEY: ${BROKA_RELEASE_KEY:-}

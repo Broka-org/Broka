@@ -24,34 +24,6 @@ func searchFilters(source string) string {
 	}
 	return "/?" + out.Encode()
 }
-func collection(r *request) {
-	r.require()
-	if r.flag("remove") {
-		if r.exec("DELETE FROM collections WHERE id=$1 AND (uid=$2 OR (shared AND $3))", num(r.PostFormValue("id")), r.uid, r.admin) == 0 {
-			missing()
-		}
-	} else {
-		search := searchFilters(r.val("source", 1, 2048))
-		if search == "" {
-			invalid()
-		}
-		shared := r.flag("shared")
-		if shared {
-			r.adminOnly()
-		}
-		r.tx(func() {
-			r.id("SELECT id FROM users WHERE id=$1 FOR UPDATE", r.uid)
-			if r.id("SELECT count(*) FROM collections WHERE uid=$1", r.uid) >= 50 {
-				invalid()
-			}
-			r.exec("INSERT INTO collections(uid,title,query,shared) VALUES($1,$2,$3,$4)", r.uid, r.val("title", 1, 70), search, shared)
-		})
-	}
-	r.redirect("/activity#collections")
-}
-
-// cleanSpam runs inside the existing staff transaction. Lock topics in ID order,
-// and keep the exact set of affected rows so undo cannot unhide unrelated content.
 func (r *request) cleanSpam(uid int64) int64 {
 	days := num(r.PostFormValue("days"))
 	if uid == r.uid || days != 1 && days != 7 && days != 30 {

@@ -17,9 +17,7 @@ services:
   messenger:
     image: broka-messenger:local
     build:
-      context: ../broka-messenger
-      additional_contexts:
-        core: .
+      context: ../broka-messenger-server
     entrypoint: ["/messenger"]
     command: ["serve"]
     read_only: true

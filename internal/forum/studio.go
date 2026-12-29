@@ -55,7 +55,6 @@ func (r *request) studio() {
 	r.adminOnly()
 	r.identityPanel()
 	d := r.data
-	d["Channels"] = r.rows("SELECT h.*,(SELECT count(*) FROM chat_lines m WHERE m.channel=h.id AND NOT m.removed) AS messages FROM channels h ORDER BY id")
 	d["Services"] = r.one(`SELECT
  (SELECT count(*) FROM sessions WHERE expires>now()) AS sessions,
  (SELECT count(*) FROM factors WHERE enabled) AS factors,
@@ -63,10 +62,9 @@ func (r *request) studio() {
  (SELECT count(*) FROM deliveries WHERE state='failed') AS failures,
  (SELECT count(*) FROM blog_links WHERE NOT withdrawn AND tid IS NOT NULL) AS links,
  (SELECT count(*) FROM posts WHERE pending) AS pending,
- (SELECT count(*) FROM chat_lines WHERE NOT removed) AS messages`)
+ 0 AS messages`)
 	d["SyncReady"] = r.SyncKey != "" && r.BlogURL != ""
 	d["FactorReady"] = len(r.MFAKey) == 32
-	d["PushReady"] = r.PushPublic != ""
 	d["Now"] = time.Now()
 }
 func (r *request) studioAction(act string, id int64) {
@@ -107,31 +105,9 @@ func (r *request) studioAction(act string, id int64) {
 		}
 		r.exec("UPDATE config SET display=$1,accent=$2,density=$3", d.JSON(), d.Accent, d.Density)
 	case "services":
-		cid := num(r.PostFormValue("category"))
-		on := r.flag("blog")
-		if on && (r.SyncKey == "" || r.BlogURL == "" || !r.public[cid] || r.id("SELECT count(*) FROM category_scope(0,0) WHERE public AND writable AND cid=$1", cid) != 1) {
-			invalid()
-		}
-		r.exec("UPDATE config SET chat_enabled=CASE WHEN $4 THEN $1 ELSE chat_enabled END,blog_enabled=CASE WHEN $5 THEN $2 ELSE blog_enabled END,blog_category=CASE WHEN $5 THEN nullif($3::bigint,0) ELSE blog_category END", r.flag("chat"), on, cid, r.has("messenger"), r.has("bridge"))
+		missing()
 	case "channel":
-		cid := num(r.PostFormValue("category"))
-		if cid > 0 {
-			if _, ok := r.openIDs[cid]; !ok {
-				invalid()
-			}
-		}
-		slow := num(r.PostFormValue("slow"))
-		if slow > 3600 {
-			invalid()
-		}
-		args := []any{r.val("fa", 1, 60), r.val("en", 1, 60), cid, r.val("description", 0, 220), slow, r.flag("locked"), r.flag("archived")}
-		if id == 0 {
-			r.exec("INSERT INTO channels(fa,en,cid,topic,slow,locked,archived) VALUES($1,$2,nullif($3::bigint,0),$4,$5,$6,$7)", args...)
-		} else {
-			if r.exec("UPDATE channels SET fa=$1,en=$2,cid=nullif($3::bigint,0),topic=$4,slow=$5,locked=$6,archived=$7,version=version+1 WHERE id=$8", append(args, id)...) == 0 {
-				missing()
-			}
-		}
+		missing()
 	}
 }
 

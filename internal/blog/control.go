@@ -14,21 +14,6 @@ func guard(n int) {
 		panic(n)
 	}
 }
-func mediaDesk(p *page) {
-	if p.Method == "POST" {
-		check(p.user > 0, 401)
-		p.limit("media", int64(p.library().Rule("player", "writes", 12)))
-		guard(p.library().Change(p.Context(), p.Request))
-		http.Redirect(p.w, p.Request, p.prefix+"/sound", 303)
-		return
-	}
-	guard(p.library().List(p.Context(), p.d, p.URL.Query().Get("id")))
-	p.render("sound", p.l.T("رسانه و آهنگ پروفایل", "Media & profile song"))
-}
-func mediaPlay(p *page) {
-	p.limit("play", int64(p.library().Rule("player", "plays", 180)))
-	guard(p.library().Play(p.Context(), p.w, p.Request))
-}
 func extensionFile(p *page) {
 	guard(p.library().Asset(p.Context(), p.w, p.PathValue("addon"), p.PathValue("file")))
 }

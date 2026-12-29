@@ -65,7 +65,7 @@
 {{if and (eq $.View "messages") (eq .sender $.UID)}}{{T $e "به" "To"}}{{else if and .unread (ne $.View "history")}}<b class="on">●</b>{{end}}
 <strong>{{.name}}</strong><small><time title="{{$e.Stamp .at}}">{{ago $e .at}}</time></small></div>
 {{if eq $.View "notifications"}}<a href="/t/{{.tid}}">{{if eq .kind "mention"}}{{T $e "از شما نام برد" "Mentioned you"}}{{else if eq .kind "topic"}}{{T $e "موضوع جدیدی ایجاد کرد" "New discussion"}}{{else if eq .kind "like"}}{{T $e "پست شما را پسندید" "Liked your post"}}{{else if eq .kind "solution"}}{{T $e "پاسخ شما را پذیرفت" "Accepted your answer"}}{{else}}{{T $e "پاسخ تازه‌ای نوشت" "Replied"}}{{end}} · {{.title}}</a>
-{{else}}<p dir="auto" class="pre">{{if eq $.View "messages"}}{{template "sealed" (list $ . .sender)}}{{else}}{{.body}}{{end}}</p>{{if eq $.View "messages"}}<a class="link" href="/messages?to={{.other}}">{{T $e "باز کردن مکالمه" "Open conversation"}}</a>{{end}}{{end}}</article>
-{{else}}{{template "empty" $}}{{end}}{{if eq .View "messages"}}{{template "message-cursor" .}}{{end}}</div></div>
+{{else}}<p dir="auto" class="pre">{{.body}}</p>{{end}}</article>
+{{else}}{{template "empty" $}}{{end}}</div></div>
 {{end}}{{end}}{{end}}
 {{define "role"}}{{if ne (index . 1).Code "fa"}}{{index . 0}}{{else}}{{$r:=index . 0}}{{if eq $r "member"}}عضو{{else if eq $r "admin"}}مدیر کل{{else if eq $r "mod"}}مدیر انجمن{{else}}بات{{end}}{{end}}{{end}}

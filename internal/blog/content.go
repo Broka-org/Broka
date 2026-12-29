@@ -36,15 +36,8 @@ func home(p *page) {
 func article(p *page) {
 	a := p.one("SELECT "+cards+",a.body,a.uid"+join+"WHERE"+published+"AND a.slug=$1", p.PathValue("slug"))
 	p.d["Article"] = a
-	p.d["Track"] = p.library().Track(p.Context(), a["uid"].(int64))
 	p.d["Desc"] = a["summary"]
 	p.d["Index"] = true
-	if p.has("comments") {
-		p.d["Comments"] = p.rows(p.library().Query("comments", "approved"), a["id"])
-	}
-	if p.library().Policy("related", "showRelated", map[string]string{"section": fmt.Sprint(a["section"])}, true) {
-		p.d["Related"] = p.rows(p.library().Query("related", "articles"), a["id"], a["section"], p.library().Rule("related", "blog", 20))
-	}
 	p.d["Submitted"] = p.URL.Query().Has("sent")
 	img := fmt.Sprintf("%s/static/cover%d.svg", p.Base, a["cover"])
 	if a["asset"] != nil {
@@ -53,18 +46,6 @@ func article(p *page) {
 	p.d["Image"] = img
 	p.d["JSONLD"] = data{"image": img, "@context": "https://schema.org", "@type": "BlogPosting", "headline": a["title"], "description": a["summary"], "url": p.d["Canonical"], "datePublished": a["published"], "dateModified": a["updated"], "inLanguage": a["language"], "author": data{"@type": "Person", "name": a["name"]}}
 	p.render("article", a["title"].(string))
-}
-func comment(p *page) {
-	check(p.d["Config"].(data)["comments"] == true, 403)
-	p.limit("comments", int64(p.library().Rule("comments", "submissions", 5)))
-	var name string
-	if p.user > 0 {
-		name = p.d["Me"].(data)["name"].(string)
-	} else {
-		name = p.val("name", 2, 45)
-	}
-	check(p.exec("INSERT INTO blog_comments(article,name,body) SELECT id,$1,$2 FROM blog_articles a WHERE"+published+"AND slug=$3", name, p.val("comment", 2, p.library().Rule("comments", "length", 2000)), p.PathValue("slug")) == 1, 404)
-	p.redirect("/p/" + url.PathEscape(p.PathValue("slug")) + "?sent=1#comments")
 }
 func editor(p *page) {
 	check(p.user != 0, 401)
@@ -125,10 +106,7 @@ func save(p *page) {
 	default:
 		check(false, 422)
 	}
-	featured, discussion := p.PostForm.Has("featured"), p.PostForm.Has("discussion")
-	if !p.has("bridge") {
-		discussion = false
-	}
+	featured, discussion := p.PostForm.Has("featured"), false
 	args := []any{title, slug, summary, body, p.val("section", 1, 44), cover, lang, pub, featured, discussion}
 	img, err := platform.Image(p.Context(), p.Request, "photo", false)
 	check(err == nil, 422)
@@ -146,7 +124,7 @@ func save(p *page) {
 				return err
 			}
 			check(x.RowsAffected() == 1, 409)
-			if !p.has("bridge") {
+			{
 				var existing bool
 				if err := tx.QueryRow(ctx, "SELECT discussion FROM blog_articles WHERE id=$1", id).Scan(&existing); err != nil {
 					return err
@@ -207,9 +185,6 @@ func studio(p *page) {
 	if p.admin {
 		p.identityPanel()
 		p.d["Writers"] = p.rows("SELECT id,name,admin,disabled FROM blog_people WHERE NOT reader ORDER BY id")
-		if p.has("comments") {
-			p.d["Queue"] = p.rows(p.library().Query("comments", "moderation"), p.library().Rule("comments", "queue", 100))
-		}
 		p.d["Audit"] = p.rows("SELECT b.action,b.target,u.name,b.created FROM blog_audit b JOIN blog_people u ON u.id=b.uid ORDER BY b.id DESC LIMIT 30")
 	}
 	p.render("studio", p.l.T("تحریریه", "Editorial desk"))
@@ -238,17 +213,7 @@ func manage(p *page) {
 	case "config":
 		d := platform.Form(p.Request)
 		check(d.Valid(), 422)
-		sync := p.PostForm.Has("sync")
-		comments := p.PostForm.Has("comments")
-		cfg := p.d["Config"].(data)
-		if !p.has("comments") {
-			comments = cfg["comments"].(bool)
-		}
-		if !p.has("bridge") {
-			sync = cfg["sync"].(bool)
-		}
-		check(!sync || p.Key != "", 422)
-		p.exec("UPDATE blog_settings SET fa=$1,en=$2,intro_fa=$3,intro_en=$4,comments=$5,sync=$6,display=$7", p.val("fa", 1, 42), p.val("en", 1, 42), p.val("intro_fa", 1, 200), p.val("intro_en", 1, 200), comments, sync, d.JSON())
+		p.exec("UPDATE blog_settings SET fa=$1,en=$2,intro_fa=$3,intro_en=$4,display=$5", p.val("fa", 1, 42), p.val("en", 1, 42), p.val("intro_fa", 1, 200), p.val("intro_en", 1, 200), d.JSON())
 	case "writer":
 		name, email, pass := p.val("name", 2, 40), strings.ToLower(p.val("email", 3, 254)), p.PostFormValue("password")
 		check(platform.ValidAccount(name, email) && platform.ValidPassword(pass), 422)
@@ -256,12 +221,8 @@ func manage(p *page) {
 	case "toggle":
 		check(p.exec("UPDATE blog_people SET disabled=NOT disabled WHERE id=$1 AND NOT admin", id) == 1, 403)
 		p.exec("DELETE FROM blog_sessions WHERE uid=$1", id)
-	case "moderate":
-		p.exec("UPDATE blog_comments SET approved=NOT approved WHERE id=$1", id)
-	case "remove":
-		p.exec("DELETE FROM blog_comments WHERE id=$1", id)
-	case "retry":
-		p.exec("UPDATE blog_articles SET next_sync=now(),tries=0 WHERE id=$1 AND (discussion OR topic IS NOT NULL OR last_error<>'')", id)
+	case "moderate", "remove", "retry":
+		panic(404)
 	default:
 		check(false, 422)
 	}
@@ -271,28 +232,6 @@ func manage(p *page) {
 func robots(p *page) {
 	p.w.Header().Set("Content-Type", "text/plain")
 	fmt.Fprintf(p.w, "User-agent: *\nDisallow: %s/studio\nSitemap: %s/sitemap.xml\n", p.prefix, p.Base)
-}
-func feed(p *page) {
-	type item struct {
-		Title     string `xml:"title"`
-		Link      string `xml:"link"`
-		Summary   string `xml:"description"`
-		Published string `xml:"pubDate"`
-	}
-	type channel struct {
-		Title string `xml:"title"`
-		Link  string `xml:"link"`
-		Desc  string `xml:"description"`
-		Items []item `xml:"item"`
-	}
-	ch := channel{p.d["Site"].(string), p.Base + "/", p.d["Desc"].(string), nil}
-	for _, v := range p.rows("SELECT slug,title,summary,published FROM blog_articles a WHERE"+published+" ORDER BY published DESC LIMIT $1", p.library().Rule("syndication", "limit", 100)) {
-		ch.Items = append(ch.Items, item{v["title"].(string), p.Base + "/p/" + url.PathEscape(v["slug"].(string)), v["summary"].(string), v["published"].(time.Time).Format(time.RFC1123Z)})
-	}
-	p.w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
-	fmt.Fprint(p.w, xml.Header, `<rss version="2.0">`)
-	must(xml.NewEncoder(p.w).Encode(ch))
-	fmt.Fprint(p.w, "</rss>")
 }
 func sitemap(p *page) {
 	const batch int64 = 20000

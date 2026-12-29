@@ -22,6 +22,7 @@ import (
 const DefaultKey = "73580cdde506357179c6ba7be609bfeed5429b4c4970609ae3a0dcf9ceb638cd"
 
 type Item struct {
+	Engine                                bool `json:",omitempty"`
 	ID, Kind, File, SHA256, Name, English string
 	Bytes                                 int64
 	Revision                              int64
@@ -160,8 +161,8 @@ func PackageSourceFor(origin string) string {
 	if strings.HasSuffix(base, "/programs") {
 		return strings.TrimSuffix(base, "/programs") + "/packages"
 	}
-	if strings.EqualFold(strings.TrimRight(base, "/"), "https://github.com/TaymazRa/Broka/releases/latest/download") {
-		return "https://github.com/TaymazRa/Broka-Packages/releases/latest/download"
+	if strings.EqualFold(base, "https://github.com/Broka-org/Broka/releases/latest/download") || strings.EqualFold(base, "https://github.com/TaymazRa/Broka/releases/latest/download") {
+		return "https://github.com/Broka-org/Broka-Packages/releases/latest/download"
 	}
 	return base
 }

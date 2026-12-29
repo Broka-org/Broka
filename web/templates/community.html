@@ -2,20 +2,6 @@
 {{define "kinds"}}{{$e:=.L}}{{range list "discussion" "question" "article" "suggestion"}}<option value="{{.}}" {{if eq $.Kind .}}selected{{end}}>{{template "kind" (list . $e)}}</option>{{end}}{{end}}
 {{define "ext-search-advanced"}}{{end}}
 {{define "ext-activity-activity"}}{{end}}
-{{define "rooms"}}{{$e:=.L}}<div class="stack"><div class="heading"><h1>{{.Title}}</h1>{{if $.Features.messenger}}<a class="btn alt" href="/messages">{{T $e "پیام‌های خصوصی" "Direct messages"}}</a>{{end}}</div>
-<div class="chatgrid"><div class="stack">
-<details class="panel box" {{if not .Room}}open{{end}}><summary class="link">{{ico "plus"}}{{T $e "مکالمهٔ جدید" "New conversation"}}</summary><form action="/rooms" method="post" class="stack" data-secure="new">{{template "csrf" .}}
-<label>{{T $e "موضوع" "Subject"}}<input name="subject" required minlength="2" maxlength="120"></label>
-<label>{{T $e "نام اولین مخاطب" "First recipient"}}<input name="name" required maxlength="40"></label>
-<textarea data-plain spellcheck="false" autocorrect="off" autocomplete="off" disabled required maxlength="5000"></textarea><button class="btn" name="action" value="create">{{T $e "شروع" "Create"}}</button></form></details>
-{{range .Rooms}}<a class="panel box" href="/rooms?id={{.id}}">{{if .starred}}<span class="yellow">★</span>{{end}} {{.subject}}<br><small><time title="{{$e.Stamp .updated}}">{{ago $e .updated}}</time></small></a>{{end}}</div>
-<div class="stack">{{if .Room}}<section class="panel box stack"><h2>{{.Room.subject}}</h2>
-<div class="inline">{{range .People}}<a class="pill" href="/u/{{.id}}">{{.name}}</a>{{end}}</div>
-<form method="post" action="/rooms" class="inline">{{template "csrf" .}}<input type="hidden" name="room" value="{{.Room.id}}"><button class="link" name="action" value="star">{{if .Room.starred}}★ {{T $e "برداشتن ستاره" "Unstar"}}{{else}}☆ {{T $e "ستاره‌دار" "Star"}}{{end}}</button><button class="link danger" name="action" value="leave">{{T $e "خروج از مکالمه" "Leave conversation"}}</button></form>
-{{if eq .Room.owner .UID}}<form class="inline" method="post" action="/rooms">{{template "csrf" .}}<input type="hidden" name="room" value="{{.Room.id}}"><input name="name" required placeholder="{{T $e "نام عضو" "Member name"}}"><button class="btn alt" name="action" value="invite">{{T $e "دعوت برای پیام‌های بعدی" "Invite for future messages"}}</button></form>{{end}}
-<form class="stack" method="post" action="/rooms" data-secure="group">{{template "csrf" .}}<input type="hidden" name="room" value="{{.Room.id}}"><textarea data-plain spellcheck="false" autocorrect="off" autocomplete="off" disabled maxlength="5000" required></textarea><button name="action" value="send" class="btn">{{ico "send"}}{{T $e "ارسال" "Send"}}</button></form></section>
-<div class="stack" data-ms-list>{{range .Chat}}<div data-ms-id="{{.id}}" class="panel box stack"><div class="inline">{{template "avatar" .}}<strong>{{.name}}</strong><small><time title="{{$e.Stamp .at}}">{{ago $e .at}}</time></small></div><p class="pre" dir="auto">{{template "sealed" (list $ . .uid)}}</p></div>{{end}}{{template "message-cursor" .}}</div>
-{{else}}{{template "empty" .}}{{end}}</div></div></div>{{end}}
 {{define "prefs"}}{{$e:=.L}}<form class="panel box stack prefs" method="post" action="/preferences">{{template "csrf" .}}<h2>{{T $e "حریم خصوصی و مشارکت" "Privacy and participation"}}</h2>
 {{if .Fields}}<small>{{T $e "پاسخ‌های اختیاری زیر در پروفایل عمومی دیده می‌شوند." "These optional fields appear on your public profile."}}</small>{{range .Fields}}<label>{{T $e .fa .en}}<input dir="auto" name="field{{.id}}" maxlength="160" value="{{.value}}"></label>{{end}}{{end}}
 <label>{{T $e "امضای پست" "Post signature"}}<input name="signature" value="{{.Account.signature}}" maxlength="240"></label>

@@ -3,7 +3,6 @@ package forum
 import (
 	"fmt"
 	"strings"
-	"time"
 )
 
 const perPage = 18
@@ -13,6 +12,9 @@ const visible = ` NOT t.hidden AND c.id=ANY($1::bigint[]) `
 
 func topicList(r *request) []M {
 	q := r.URL.Query()
+	if q.Get("filter") == "saved" || q.Get("poll") == "1" || q.Get("by") != "" || q.Get("after") != "" || q.Get("minimum") != "" || q.Get("titles") != "" {
+		missing()
+	}
 	cat, author, tag, tab, filter := num(q.Get("category")), num(q.Get("author")), strings.TrimSpace(q.Get("tag")), q.Get("tab"), q.Get("filter")
 	search := strings.TrimSpace(q.Get("q"))
 	if len(search) > 400 || len(tag) > 150 {
@@ -36,25 +38,10 @@ func topicList(r *request) []M {
 	if pref := q.Get("prefix"); pref != "" {
 		add("norm(t.prefix)=norm(?)", pref)
 	}
-	if by := strings.TrimSpace(q.Get("by")); by != "" {
-		add("lower(u.name)=lower(?)", by)
-	}
-	if n := num(q.Get("minimum")); n > 0 {
-		add("t.replies>=?::bigint", n)
-	}
-	if after := q.Get("after"); after != "" {
-		when, e := time.Parse("2006-01-02", after)
-		if e != nil {
-			invalid()
-		}
-		add("t.created>=?", when)
-	}
 	if q.Get("featured") == "1" {
 		sql += " AND t.featured"
 	}
 	switch filter {
-	case "saved":
-		sql += " AND EXISTS(SELECT FROM bookmarks b WHERE b.uid=$2 AND b.tid=t.id)"
 	case "watching":
 		sql += " AND EXISTS(SELECT FROM watches w WHERE w.uid=$2 AND w.tid=t.id)"
 	case "mine":
@@ -70,9 +57,7 @@ func topicList(r *request) []M {
 	if tag != "" {
 		add("t.tags @> ARRAY[?::text]", tag)
 	}
-	if search != "" && q.Get("titles") == "1" {
-		add("position(norm(?) in norm(t.title))>0", search)
-	} else if search != "" {
+	if search != "" {
 		add(`(norm(t.title) LIKE '%'||replace(replace(replace(norm(?),'!','!!'),'%','!%'),'_','!_')||'%' ESCAPE '!' OR t.tags @> ARRAY[?::text] OR t.id IN(SELECT p.tid FROM posts p WHERE NOT p.hidden AND p.search @@ websearch_to_tsquery('simple',norm(?))))`, search)
 	}
 	order := "t.pinned DESC,t.active DESC,t.id DESC"
@@ -111,6 +96,9 @@ func topicList(r *request) []M {
 }
 func feed(r *request) {
 	q := r.URL.Query()
+	if q.Get("filter") == "saved" || q.Get("poll") == "1" || q.Get("by") != "" || q.Get("after") != "" || q.Get("minimum") != "" || q.Get("titles") != "" {
+		missing()
+	}
 	if r.uid == 0 && q.Get("filter") != "" {
 		r.redirect("/login?next=/?filter=" + q.Get("filter"))
 		return
@@ -187,7 +175,6 @@ func profile(r *request) {
 	}
 	id := r.pathID()
 	r.data["Profile"] = r.one("SELECT id,name,avatar,bio,website,signature,role,joined,activity_visible,allow_dm AND (NOT contacts_only OR EXISTS(SELECT FROM relations WHERE uid=$1 AND other=$3 AND kind='follow')) AND pass IS NOT NULL AS mailbox,coalesce((SELECT kind FROM relations WHERE uid=$3 AND other=$1),'') AS relation FROM users WHERE id=$1 AND NOT banned AND ((listed AND NOT private_profile AND (NOT profile_members OR $3>0) AND NOT EXISTS(SELECT FROM relations WHERE kind='ignore' AND ((uid=$1 AND other=$3) OR (uid=$3 AND other=$1)))) OR $2 OR id=$3)", id, r.level == 2, r.uid)
-	r.data["Track"] = r.library().Track(r.Context, id)
 	if r.MessengerOnly || (r.uid != id && r.data["Profile"].(M)["activity_visible"] != true) {
 		r.render("profile", r.data["Profile"].(M)["name"].(string))
 		return
@@ -236,14 +223,6 @@ func thread(r *request) {
 	pagination(r, len(list) > 25)
 	list = list[:min(len(list), 25)]
 	r.data["Posts"] = list
-	if r.uid != 0 {
-		if r.has("reactions") {
-			r.data["Reactions"] = r.rows(r.library().Query("reactions", "picker"))
-		}
-	}
-	if r.has("resources") {
-		r.resourceInfo(t)
-	}
 	if r.uid > 0 && r.Method == "GET" && r.data["ByRating"] == nil && r.Header.Get("Sec-GPC") != "1" {
 		r.exec("INSERT INTO progress(uid,tid,pid) SELECT $1,$2,$3 FROM users WHERE id=$1 AND NOT quiet_reading ON CONFLICT(uid,tid) DO UPDATE SET pid=excluded.pid WHERE progress.pid<excluded.pid", r.uid, id, list[len(list)-1]["id"])
 	}
@@ -256,12 +235,6 @@ func thread(r *request) {
 	}
 	if t["answer"] != nil {
 		r.data["Solution"] = r.one("SELECT body,u.name FROM posts p JOIN users u ON u.id=p.uid WHERE p.id=$1 AND NOT p.hidden", t["answer"])
-	}
-	if r.library().Policy("related", "showRelated", map[string]string{"page": fmt.Sprint(page(r)), "tags": fmt.Sprint(len(t["tags"].([]any)))}, page(r) == 1 && len(t["tags"].([]any)) != 0) {
-		r.data["Similar"] = r.rows(r.library().Query("related", "topics"), r.scope, id, r.library().Rule("related", "forum", 20))
-	}
-	if r.has("polls") && len(t["poll"].([]any)) > 0 {
-		r.data["Options"] = r.rows(r.library().Query("polls", "results"), id, r.uid)
 	}
 	if r.Method == "GET" && page(r) == 1 {
 		r.exec("INSERT INTO view_deltas(tid,lane,delta) VALUES($1,floor(random()*16)::int,1) ON CONFLICT(tid,lane) DO UPDATE SET delta=view_deltas.delta+1", id)

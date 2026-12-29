@@ -14,48 +14,6 @@ func writeJSON(r *request, v any) {
 	r.w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	check(json.NewEncoder(r.w).Encode(v))
 }
-func apiTopics(r *request) {
-	writeJSON(r, M{"topics": topicList(r), "page": page(r), "more": r.data["Next"] != nil})
-}
-func apiThread(r *request) {
-	id := r.pathID()
-	t := r.one("SELECT "+topicCols+joins+"WHERE"+visible+"AND t.id=$2", r.scope, id)
-	size := r.library().Rule("api", "pageSize", 100)
-	posts := r.rows(r.library().Query("api", "posts"), id, (page(r)-1)*int64(size), size)
-	writeJSON(r, M{"topic": t, "posts": posts, "page": page(r)})
-}
-func botPost(r *request) {
-
-	var d draft
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
-	if dec.Decode(&d) != nil || dec.Decode(&struct{}{}) != io.EOF {
-		invalid()
-	}
-	key := strings.TrimSpace(r.Header.Get("Idempotency-Key"))
-	if len(key) < 8 || len(key) > 160 {
-		invalid()
-	}
-	id := int64(0)
-	if r.PathValue("id") != "" {
-		id = r.pathID()
-	}
-	r.botPublish("api:"+key, id, d)
-}
-func (r *request) botPublish(key string, id int64, d draft) {
-	r.writable()
-	r.limit("bot", r.library().Rule("api", "writes", 40))
-	var tid int64
-	r.tx(func() {
-		if r.exec("INSERT INTO bot_requests(uid,key) VALUES($1,$2) ON CONFLICT DO NOTHING", r.uid, key) == 0 {
-			tid = r.id("SELECT tid FROM bot_requests WHERE uid=$1 AND key=$2", r.uid, key)
-			return
-		}
-		tid = r.publish(id, d)
-		r.exec("UPDATE bot_requests SET tid=$3 WHERE uid=$1 AND key=$2", r.uid, key, tid)
-	})
-	writeJSON(r, M{"pending": r.data["Pending"] == true, "id": tid, "url": r.Base + link(tid)})
-}
 func preview(r *request) {
 	r.require()
 	s := r.val("body", 0, 50000)
@@ -139,26 +97,6 @@ func sitemap(r *request) {
 		b.WriteString("</urlset>")
 	}
 	io.WriteString(r.w, b.String())
-}
-func rss(r *request) {
-	type item struct {
-		Title string `xml:"title"`
-		Link  string `xml:"link"`
-		Date  string `xml:"pubDate"`
-	}
-	v := struct {
-		XMLName xml.Name `xml:"rss"`
-		Version string   `xml:"version,attr"`
-		Title   string   `xml:"channel>title"`
-		Link    string   `xml:"channel>link"`
-		Desc    string   `xml:"channel>description"`
-		Items   []item   `xml:"channel>item"`
-	}{Version: "2.0", Title: r.data["Site"].(string), Link: r.Base, Desc: r.tr(r.data["Config"].(M)["intro_fa"].(string), r.data["Config"].(M)["intro_en"].(string))}
-	for _, t := range r.rows("SELECT t.id,title,t.created FROM topics t JOIN categories c ON c.id=t.cid WHERE c.id IN(SELECT id FROM public_categories) AND NOT hidden ORDER BY t.created DESC LIMIT $1", r.library().Rule("syndication", "limit", 100)) {
-		v.Items = append(v.Items, item{t["title"].(string), r.Base + link(t["id"].(int64)), t["created"].(time.Time).Format(time.RFC1123Z)})
-	}
-	r.w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
-	check(xml.NewEncoder(r.w).Encode(v))
 }
 func legacy(r *request) {
 	id := r.id("SELECT t.id FROM legacy l JOIN topics t ON t.id=l.new_id JOIN categories c ON c.id=t.cid WHERE"+visible+"AND l.source=$2 AND l.kind='topic' AND l.old_id=$3", r.scope, r.PathValue("source"), r.pathID())

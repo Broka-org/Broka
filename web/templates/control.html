@@ -39,10 +39,7 @@
 <a class="link" href="/security">{{T $e "نشست‌ها و امنیت" "Sessions & security"}}</a>{{if $.Features.player}}<a class="link" href="/sound">{{T $e "دسترسی رسانه‌ها" "Media visibility"}}</a>{{end}}
 <button class="btn alt" name="action" value="export">{{T $e "دریافت نمایه، مشخصات رسانه و تا ۵۰۰ پست اخیر" "Export profile, media details and up to 500 recent posts"}}</button>
 <details><summary>{{T $e "پاک‌سازی تاریخچه" "Clear history"}}</summary><button class="btn alt" name="action" value="clear">{{T $e "حذف سابقهٔ مطالعه، جست‌وجوهای ذخیره‌شده و اعلان‌ها و لغو خبرنامه" "Erase reading history, saved searches and notices, and unsubscribe from digests"}}</button></details></form>
-{{if and .LabURL (not .MessengerOnly)}}<section class="panel box stack"><h2>Broka Lab</h2><p>{{T $e "هیچ داده‌ای خودکار فرستاده نمی‌شود. فقط متن دلخواه خود را پس از حذف اطلاعات دیگران در آزمایشگاه وارد کنید." "Nothing is sent automatically. Remove other people’s information before importing your writing into Lab."}}</p>
-<a class="link" href="{{.LabURL}}" rel="noreferrer">Broka Lab ↗</a>{{if .Review}}
-<form class="stack" method="post" action="/privacy">{{template "csrf" .}}{{range .Samples}}<label class="check"><input type="checkbox" name="sample" value="{{.id}}"><span dir="auto">{{.body}}</span></label>{{else}}{{template "empty" .}}{{end}}
-{{if .Samples}}<label class="check"><input type="checkbox" name="review" required>{{T $e "متن‌های انتخابی را بازبینی کردم." "I reviewed these selections."}}</label><button class="btn" name="action" value="samples">{{T $e "دریافت متن منتخب" "Download selection"}}</button><button class="btn alt" name="action" value="rhythm">{{T $e "دریافت آمار انتخاب‌ها بدون متن یا شناسه" "Download selected activity counts without text or IDs"}}</button><small>{{T $e "چهار بازهٔ شش‌ساعته به وقت جهانی و تعداد گفتگوهای آغازشده" "Four six-hour UTC posting buckets and the count of topics started"}}</small>{{end}}</form>{{else}}<a class="link" href="/privacy?lab=1">{{T $e "انتخاب از ۳۰ پست عمومی اخیر" "Select from my last 30 public posts"}}</a>{{end}}</section>{{end}}</div>{{end}}
+{{template "ext-lab-review" .}}</div>{{end}}
 {{define "editorial"}}{{$e:=.L}}
 {{if .Edit}}{{with .Edit}}
 <form method="post" action="/admin" enctype="multipart/form-data" class="panel box stack">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><input type="hidden" name="tv" value="{{.tv}}"><input type="hidden" name="pv" value="{{.pv}}">
@@ -60,3 +57,5 @@
 <form class="panel box inline"><input type="hidden" name="section" value="content"><input name="q" value="{{.Query}}" placeholder="{{T $e "عنوان، نوشته یا نویسنده" "Title, post or author"}}"><button class="btn">{{ico "search"}}{{T $e "جستجو" "Search"}}</button></form>
 {{range .Content}}<div class="panel box stack"><div class="packrow"><a href="/p/{{.id}}" class="link">{{.title}}</a><small>{{.name}} · {{$e.Stamp .created}}</small></div><p dir="auto">{{.excerpt}}</p><a class="btn alt" href="/admin?section=content&post={{.id}}">{{ico "pencil"}}{{T $e "ویرایش" "Edit"}}</a></div>{{else}}{{template "empty" .}}{{end}}{{template "pagination" .}}
 {{end}}{{end}}
+
+{{define "ext-lab-review"}}{{end}}

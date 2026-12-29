@@ -116,14 +116,7 @@ func manage(r *request) {
 			case "undo-spam":
 				r.undoSpam(id)
 			case "team":
-				days := num(r.PostFormValue("days"))
-				if !r.has("memberships") {
-					days = 30
-				}
-				if days < 1 || days > 3650 {
-					invalid()
-				}
-				id = r.id("INSERT INTO teams(name,price,days) VALUES($1,$2,$3) RETURNING id", r.val("name", 1, 50), r.val("price", 0, 120), days)
+				id = r.id("INSERT INTO teams(name,price,days) VALUES($1,'',30) RETURNING id", r.val("name", 1, 50))
 			case "grant", "remove":
 				team := num(r.PostFormValue("team"))
 				days := num(r.PostFormValue("days"))
@@ -140,11 +133,7 @@ func manage(r *request) {
 				if flag("require_email") && r.Mailer == nil {
 					invalid()
 				}
-				url := r.val("sponsor_url", 0, 300)
-				if url != "" {
-					httpsLink(url)
-				}
-				r.exec("UPDATE config SET require_email=$1,blocked_words=$2,review_mode=$3,accent=$4,sponsor=CASE WHEN $7 THEN $5 ELSE sponsor END,sponsor_url=CASE WHEN $7 THEN $6 ELSE sponsor_url END", flag("require_email"), r.val("blocked", 0, 4000), allowed(r.PostFormValue("mode"), []string{"off", "all", "first"}), allowed(r.PostFormValue("accent"), []string{"blue", "purple", "teal", "rose"}), r.val("sponsor", 0, 120), url, r.has("sponsor"))
+				r.exec("UPDATE config SET require_email=$1,blocked_words=$2,review_mode=$3,accent=$4", flag("require_email"), r.val("blocked", 0, 4000), allowed(r.PostFormValue("mode"), []string{"off", "all", "first"}), allowed(r.PostFormValue("accent"), []string{"blue", "purple", "teal", "rose"}))
 			case "unmute":
 				r.exec("UPDATE users SET muted_until=null WHERE id=$1", id)
 			case "config":
