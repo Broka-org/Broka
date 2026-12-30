@@ -177,7 +177,7 @@ func asset(r *request) {
 		if rec["hidden"] == true {
 			missing()
 		}
-		if rec["uid"] != r.uid && r.id(`SELECT count(*) FROM (SELECT FROM social s WHERE asset=$1 AND social_visible(s,$2,$3) UNION ALL SELECT FROM topic_assets a JOIN posts p ON p.id=a.pid JOIN topics t ON t.id=p.tid WHERE a.asset=$1 AND t.cid=ANY($3) AND NOT t.hidden AND NOT p.hidden AND NOT p.pending AND NOT blocked_pair(p.uid,$2)) v`, id, r.uid, r.scope) == 0 {
+		if rec["uid"] != r.uid && r.id(`SELECT count(*) FROM (SELECT FROM social s WHERE asset=$1 AND social_visible(s,$2,$3) UNION ALL SELECT FROM topic_assets a JOIN posts p ON p.id=a.pid JOIN topics t ON t.id=p.tid WHERE a.asset=$1 AND t.cid=ANY($3) AND NOT t.hidden AND NOT p.hidden AND NOT p.pending AND NOT blocked_pair(p.uid,$2) AND NOT blocked_pair(t.uid,$2)) v`, id, r.uid, r.scope) == 0 {
 			missing()
 		}
 	}

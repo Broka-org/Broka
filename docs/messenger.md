@@ -4,7 +4,7 @@
 
 [کلاینت مرورگر](https://github.com/Broka-org/Broka-Messenger-Client) عمومی است. اپراتور مجاز برای استفاده از بخش‌های Docker این راهنما به مخزن خصوصی سرور در مسیر ../broka-messenger-server نیاز دارد. برای اتصال فروم افزونهٔ messenger را نصب و نشانی HTTPS سرویس را در BROKA_MESSENGER_URL تنظیم کنید. پیوند به دامنهٔ جدا، نشست یا رمز عبور را منتقل نمی‌کند.
 
-[صفحهٔ اصلی](../README.md) · [تماس و بازی](release-16.md) · [امنیت](../SECURITY.md)
+[صفحهٔ اصلی](../README.md) · [تماس و بازی](release-17.md) · [امنیت](../SECURITY.md)
 
 ## انتخاب روش نصب
 

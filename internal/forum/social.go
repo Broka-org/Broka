@@ -30,17 +30,22 @@ func (r *request) socialRows(owner int64) {
  (SELECT count(*) FROM social_reactions z WHERE z.entry=s.id AND NOT blocked_pair(z.uid,$1)) hearts,
  coalesce((SELECT emoji FROM social_reactions z WHERE entry=s.id AND uid=$1),'') mine
  FROM social s JOIN users u ON u.id=s.uid JOIN users w ON w.id=s.wall LEFT JOIN assets a ON a.id=s.asset AND NOT a.hidden
- WHERE social_visible(s,$1,$2) AND ($3::bigint=0 OR s.wall=$3) AND ($4::bigint=0 OR s.id=$4)
+ WHERE NOT s.removed AND social_visible(s,$1,$2) AND ($3::bigint=0 OR s.wall=$3) AND ($4::bigint=0 OR s.id=$4)
  AND CASE $5::text
  WHEN 'archive' THEN s.uid=$1 AND s.story AND s.created<=now()-interval '24 hours'
  WHEN 'stories' THEN s.story AND s.created>now()-interval '24 hours'
  WHEN 'entry' THEN true
  WHEN 'following' THEN (s.uid=$1 OR EXISTS(SELECT FROM relations WHERE uid=$1 AND other=s.uid AND kind='follow')) AND (NOT s.story OR s.created>now()-interval '24 hours')
  ELSE NOT s.story OR s.created>now()-interval '24 hours' OR s.archive END
- ORDER BY s.id DESC LIMIT 20 OFFSET $6`, r.uid, r.scope, owner, id, mode, (page(r)-1)*20)
+ ORDER BY s.id DESC LIMIT 21 OFFSET $6`, r.uid, r.scope, owner, id, mode, (page(r)-1)*20)
 	entries := r.data["Entries"].([]M)
 	if id > 0 && len(entries) == 0 {
 		missing()
+	}
+	more := len(entries) > 20
+	if more {
+		entries = entries[:20]
+		r.data["Entries"] = entries
 	}
 	ids := []int64{}
 	by := map[int64]M{}
@@ -74,7 +79,7 @@ func (r *request) socialRows(owner int64) {
 			v["notes"] = append(old, n)
 		}
 	}
-	pagination(r, len(entries) == 20)
+	pagination(r, more)
 }
 func timeline(r *request) {
 	r.data["CanPost"] = r.uid > 0
@@ -90,7 +95,11 @@ func timeline(r *request) {
 		r.data["Stream"] = r.rows(`SELECT p.id,p.tid,t.title,p.body,u.name,p.created FROM posts p JOIN topics t ON t.id=p.tid JOIN users u ON u.id=p.uid
   WHERE NOT t.hidden AND NOT p.hidden AND NOT p.pending AND NOT u.banned AND t.cid=ANY($1) AND NOT blocked_pair(p.uid,$2) AND NOT blocked_pair(t.uid,$2)
   AND (NOT $3 OR p.uid=$2 OR EXISTS(SELECT FROM relations WHERE uid=$2 AND other=p.uid AND kind='follow') OR EXISTS(SELECT FROM watches WHERE uid=$2 AND tid=t.id))
-  ORDER BY p.created DESC,p.id DESC LIMIT 15 OFFSET $4`, r.scope, r.uid, mode == "following", (page(r)-1)*15)
+  ORDER BY p.created DESC,p.id DESC LIMIT 16 OFFSET $4`, r.scope, r.uid, mode == "following", (page(r)-1)*15)
+		if stream := r.data["Stream"].([]M); len(stream) > 15 {
+			r.data["Stream"] = stream[:15]
+			pagination(r, true)
+		}
 	}
 	r.render("social", r.tr("فید و کاوش", "Social feed"))
 }
@@ -135,7 +144,7 @@ func share(r *request) {
 				r.id("SELECT id FROM topics WHERE id=$1 AND NOT hidden AND cid=ANY($2) AND NOT blocked_pair(uid,$3)", tid, r.scope, r.uid)
 			}
 			if pid != 0 {
-				r.id("SELECT p.id FROM posts p JOIN topics t ON t.id=p.tid WHERE p.id=$1 AND NOT p.hidden AND NOT p.pending AND NOT t.hidden AND t.cid=ANY($2) AND NOT blocked_pair(p.uid,$3)", pid, r.scope, r.uid)
+				r.id("SELECT p.id FROM posts p JOIN topics t ON t.id=p.tid WHERE p.id=$1 AND NOT p.hidden AND NOT p.pending AND NOT t.hidden AND t.cid=ANY($2) AND NOT blocked_pair(p.uid,$3) AND NOT blocked_pair(t.uid,$3)", pid, r.scope, r.uid)
 			}
 			if shared != 0 {
 				r.id("SELECT id FROM social s WHERE id=$1 AND shared IS NULL AND social_visible(s,$2,$3)", shared, r.uid, r.scope)
