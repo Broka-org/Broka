@@ -3,5 +3,4 @@
 bin/*
 !bin/broka
 !bin/convert
-!bin/blog
 !locales/

@@ -2,6 +2,7 @@ package platform
 
 import (
 	"bytes"
+	"regexp"
 
 	"html/template"
 
@@ -14,6 +15,7 @@ import (
 var md = goldmark.New(goldmark.WithExtensions(extension.GFM), goldmark.WithRendererOptions(html.WithHardWraps()))
 var policy = func() *bluemonday.Policy {
 	p := bluemonday.UGCPolicy()
+	p.AllowAttrs("class").Matching(regexp.MustCompile("^language-chart$")).OnElements("code")
 	p.RequireNoFollowOnLinks(true)
 	p.RequireNoReferrerOnLinks(true)
 	p.SkipElementsContent("iframe", "script", "style")

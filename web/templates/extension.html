@@ -1,7 +1,7 @@
 {{define "extension-head"}}
 {{if .L.Layout}}{{$style:=index .Packages .L.Layout}}
 <link rel="stylesheet" href="{{.P}}/extension/{{.L.Layout}}/style.css?v={{.Epoch}}">
-{{if and .BlogSide (index $style.Bundle.Files "blog.css")}}<link rel="stylesheet" href="{{.P}}/extension/{{.L.Layout}}/blog.css?v={{.Epoch}}">{{end}}
+
 {{if and (not .SecureView) (index $style.Bundle.Files "theme.js")}}<script src="{{.P}}/extension/{{.L.Layout}}/theme.js?v={{.Epoch}}"></script>{{end}}{{end}}
 {{if not .SecureView}}{{range $id,$pack:=.Packages}}{{if eq $pack.Kind "plugin"}}
 {{if index $pack.Bundle.Files "plugin.css"}}<link rel="stylesheet" href="{{$.P}}/extension/{{$id}}/plugin.css?v={{$.Epoch}}">{{end}}
@@ -28,11 +28,9 @@
 <label class="check"><input type="checkbox" name="allow" {{if .Config.library_members}}checked{{end}}>{{T $e "اعضا بتوانند رسانه اضافه کنند" "Allow members to add media"}}</label>
 <label class="check"><input type="checkbox" name="remote" {{if .Config.remote_media}}checked{{end}}>{{T $e "پخش لینک از میزبان‌های مجاز" "Play links from approved hosts"}}</label><small dir="ltr">BROKA_MEDIA_HOSTS · {{.AllowedHosts}}</small>
 <button class="btn" name="action" value="policy">{{T $e "ذخیرهٔ سیاست رسانه" "Save media policy"}}</button></form>
-{{if .BlogSide}}<form class="panel box stack" action="{{.P}}/extensions" method="post">{{template "csrf" .}}<h2>{{T $e "متن رابط و دکمه‌ها" "Interface labels"}}</h2><small>{{T $e "کلید هر متن، کد زبان، نقطه و عبارت انگلیسی در واژه‌نامه است." "Use the language code, a dot and the English message key."}}</small><textarea name="labels" dir="ltr" rows="7">{{.Labels}}</textarea><button name="action" value="interface" class="btn">{{T $e "ذخیره" "Save"}}</button></form>{{end}}</div>{{end}}
+</div>{{end}}
 
 {{define "ext-player-profile-track"}}{{end}}
 {{define "ext-player-listen"}}{{end}}
 {{define "ext-player-access"}}{{end}}
 {{define "ext-player-media-desk"}}{{end}}
-{{define "blog-privacy"}}{{$e:=.L}}<div class="stack extension-center">
-{{if index .Packages "season-studio"}}<a class="btn" href="{{.P}}/x/season-studio">{{T .L "تنظیم تقویم جلوه‌ها" "Configure seasonal effects"}}</a>{{end}}<form action="{{.P}}/privacy" method="post" class="panel box stack">{{template "csrf" .}}<h1>{{.Title}}</h1><small>{{.Sessions.count}} {{T $e "نشست فعال" "active sessions"}}</small><button class="btn alt" name="action" value="logout-others">{{T $e "خروج از سایر دستگاه‌ها" "Sign out other devices"}}</button><button class="btn" name="action" value="export">{{T $e "دریافت اطلاعات حساب و ۱۰۰ مقالهٔ آخر" "Export account and latest 100 articles"}}</button>{{if $.Features.player}}<a class="link" href="{{.P}}/sound">{{T $e "دسترسی رسانه‌ها" "Media visibility"}}</a>{{end}}</form></div>{{end}}

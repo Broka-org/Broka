@@ -1,4 +1,4 @@
-// Package library implements the shared Forum, Messenger and Blog media policy.
+// Package library implements the shared Broka and Messenger media policy.
 package library
 
 import (
@@ -21,20 +21,17 @@ import (
 
 type M = map[string]any
 type Panel struct {
-	Runtime     *Engine
-	Templates   *template.Template
-	Standalone  bool
-	DB          *pgxpool.Pool
-	Blog, Admin bool
-	UID         int64
-	Prefix      string
-	Config      M
+	Runtime    *Engine
+	Templates  *template.Template
+	Standalone bool
+	DB         *pgxpool.Pool
+	Admin      bool
+	UID        int64
+	Prefix     string
+	Config     M
 }
 
 func (p Panel) names() (string, string, string, string) {
-	if p.Blog {
-		return "blog_settings", "blog_addons", "blog_recordings", "blog_audit"
-	}
 	return "config", "addons", "recordings", "audit"
 }
 func Enabled(c M, id string) bool {
@@ -53,7 +50,6 @@ func (p Panel) Load(ctx context.Context, d M) *template.Template {
 	t := p.attach(ctx, d)
 	d["HasPlayer"] = Enabled(p.Config, "player")
 
-	d["BlogSide"] = p.Blog
 	d["P"] = p.Prefix
 	return t
 }

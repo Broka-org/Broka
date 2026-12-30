@@ -40,7 +40,7 @@ func Remote(s string) bool {
 	return false
 }
 func Policy() string {
-	s := "media-src 'self'"
+	s := "media-src 'self' blob:"
 	if origin, _ := CDN(); origin != "" {
 		s += " " + origin
 	}
@@ -96,4 +96,19 @@ func (c Cloud) change(ctx context.Context, method, id, mime string, b []byte) er
 		return errors.New("storage refused request")
 	}
 	return nil
+}
+
+func (c Cloud) PutAsset(ctx context.Context, key, mime string, b []byte) error {
+	return c.change(ctx, "PUT", key, mime, b)
+}
+func (c Cloud) GetAsset(ctx context.Context, key, partial string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", c.signed("GET", key, nil), nil)
+	if err != nil {
+		return nil, err
+	}
+	if partial != "" && !strings.Contains(partial, ",") {
+		req.Header.Set("Range", partial)
+	}
+	client := http.Client{Timeout: 40 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	return client.Do(req)
 }

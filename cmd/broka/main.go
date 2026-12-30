@@ -15,9 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	"broka/internal/blog"
 	"broka/internal/bridge"
-	"broka/internal/exchange"
 	"broka/internal/forum"
 	"broka/internal/platform"
 	"broka/internal/store"
@@ -157,48 +155,8 @@ func run() error {
 			return fmt.Errorf("BROKA_MFA_KEY needs 64 hex characters")
 		}
 	}
-	if issuer := os.Getenv("BROKA_OIDC_ISSUER"); issuer != "" {
-		app.OIDC, err = forum.Discover(ctx, base, issuer, os.Getenv("BROKA_OIDC_ID"), os.Getenv("BROKA_OIDC_SECRET"))
-		if err != nil {
-			return err
-		}
-	}
 	app.Mailer = mailer
-	app.SyncKey = os.Getenv("BROKA_SYNC_KEY")
-	app.BlogURL = strings.TrimRight(os.Getenv("BROKA_BLOG_URL"), "/")
-	blogDSN := os.Getenv("BROKA_BLOG_DSN")
-	if blogDSN != "" {
-		app.BlogURL = base + "/blog"
-	}
-	if (app.BlogURL != "" && !exchange.SafeURL(app.BlogURL)) || (app.SyncKey != "" && (len(app.SyncKey) < 32 || app.BlogURL == "")) {
-		return fmt.Errorf("configure a valid Blog URL and at least 32 bytes for the signing key")
-	}
-	app.IdentityKey = os.Getenv("BROKA_IDENTITY_KEY")
-	app.BlogEndpoint = strings.TrimRight(os.Getenv("BROKA_BLOG_ENDPOINT"), "/")
-	if blogDSN != "" && app.BlogEndpoint == "" && os.Getenv("BROKA_FORUM_ENDPOINT") != "" {
-		app.BlogEndpoint = strings.TrimRight(os.Getenv("BROKA_FORUM_ENDPOINT"), "/") + "/blog"
-	}
-	if app.IdentityKey != "" && (len(app.IdentityKey) < 32 || app.IdentityKey == app.SyncKey || app.IdentityKey == os.Getenv("BROKA_MFA_KEY")) {
-		return fmt.Errorf("BROKA_IDENTITY_KEY needs an independent secret of at least 32 bytes")
-	}
-	go library.Offload(ctx, db, false)
-	go app.RunIdentity(ctx)
 	var handler http.Handler = engine.Attach(ctx, db, "forum", base, app.Handler())
-	if blogDSN != "" {
-		journal, e := blog.Open(ctx, blogDSN, blog.Config{Base: app.BlogURL, Forum: base, Key: app.SyncKey, IdentityKey: app.IdentityKey, Endpoint: os.Getenv("BROKA_FORUM_ENDPOINT")})
-		if e != nil {
-			return e
-		}
-		defer journal.DB.Close()
-		go library.Offload(ctx, journal.DB, true)
-		if os.Getenv("BROKA_BLOG_WORKER") != "off" {
-			go journal.Run(ctx)
-		}
-		gateway := http.NewServeMux()
-		gateway.Handle("/blog/", engine.Attach(ctx, journal.DB, "blog", app.BlogURL, journal.Handler()))
-		gateway.Handle("/", handler)
-		handler = gateway
-	}
 	srv := http.Server{Addr: env("LISTEN", ":3000"), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 60 * time.Second, WriteTimeout: 75 * time.Second, IdleTimeout: 60 * time.Second, Handler: handler}
 	wrapped, proxyError := platform.ProxyHandler(srv.Handler, os.Getenv("BROKA_TRUSTED_PROXIES"))
 	if proxyError != nil {

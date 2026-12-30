@@ -30,6 +30,8 @@ services:
     ports:
       - "${MESSENGER_BIND_ADDRESS:-127.0.0.1}:${MESSENGER_PORT:-3002}:3002"
     environment:
+      BROKA_TURN_URL: ${BROKA_TURN_URL:-}
+      BROKA_TURN_SECRET: ${BROKA_TURN_SECRET:-}
       BROKA_MESSENGER_DSN: postgres://messenger:${MESSENGER_POSTGRES_PASSWORD}@messengerdb:5432/messenger?sslmode=disable&pool_max_conns=12
       BROKA_MESSENGER_URL: ${BROKA_MESSENGER_URL:-http://localhost:3002}
       BROKA_MFA_KEY: ${BROKA_MFA_KEY:-}

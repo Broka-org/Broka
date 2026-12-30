@@ -1,0 +1,53 @@
+{{define "extra-fields"}}{{$l:=.L}}{{range .Fields}}<label>{{T $l .fa .en}} {{if .required}}*{{end}} · {{if .public}}{{T $l "عمومی" "Public"}}{{else}}{{T $l "خصوصی" "Private"}}{{end}}
+<input name="field{{.id}}" type="{{.format}}" value="{{.value}}" dir="auto" maxlength="160" {{if .required}}required{{end}}></label>{{end}}{{end}}
+{{define "complete"}}<form class="stack panel box" method="post" action="/complete"><h1>{{.Title}}</h1>{{template "csrf" .}}{{template "extra-fields" .}}<button class="btn">{{T .L "تأیید اطلاعات" "Confirm details"}}</button></form>{{end}}
+{{define "support"}}{{$l:=.L}}<div class="stack bk-desk"><h1>{{.Title}}</h1>
+<div class="inline"><a href="/support" class="btn">{{T $l "درخواست جدید" "New request"}}</a>{{if .Desk}}<a href="/desk">{{T $l "مرکز مدیریت" "Staff desk"}}</a>{{end}}</div>
+{{with .Ticket}}<section class="panel box stack"><h2>{{.title}} · #{{.id}}</h2>
+{{range $.Notes}}<article><b>{{.name}}</b> · <small>{{$l.Date .created}}</small><p dir="auto">{{.body}}</p></article>{{end}}</section>{{end}}
+{{if or .SupportStaff (not .Ticket.closed)}}<form method="post" class="panel box stack">{{template "csrf" .}}
+{{if not .Ticket}}<label>{{T $l "موضوع" "Subject"}}<input required name="title" maxlength="160" minlength="3"></label>{{end}}
+<label>{{T $l "متن درخواست یا پاسخ" "Request or reply"}}<textarea name="body" required maxlength="6000"></textarea></label>
+{{if and .SupportStaff .Ticket}}<label>{{T $l "ارجاع به شناسهٔ مسئول پشتیبانی" "Assign support agent ID"}}<input type="number" min="1" name="assignee" value="{{.Ticket.assignee}}"></label>
+<label><input name="closed" type="checkbox" {{if .Ticket.closed}}checked{{end}}> {{T $l "بسته" "Closed"}}</label>{{end}}
+<button class="btn">{{T $l "ارسال" "Send"}}</button></form>{{end}}
+{{range .Tickets}}<a class="panel box" href="/support?id={{.id}}">#{{.id}} · {{.title}} · {{if .closed}}{{T $l "بسته" "Closed"}}{{else}}{{T $l "باز" "Open"}}{{end}} · {{$l.Date .updated}}</a>{{end}}</div>{{end}}
+{{define "desk"}}{{$l:=.L}}<div class="stack bk-desk">
+<header class="bk-top"><small>BROKA / {{T $l "مدیریت" "OPERATIONS"}}</small><h1>{{.Title}}</h1><nav class="inline"><a href="/desk">{{T $l "صف گزارش‌ها" "Reports"}}</a><a href="/desk?mine">{{T $l "ارجاع به من" "Assigned to me"}}</a><a href="/desk?closed">{{T $l "مختومه" "Closed"}}</a><a href="/support">{{T $l "پشتیبانی" "Support"}}</a>{{if .Staff}}<a href="/admin">{{T $l "پیشخوان" "Dashboard"}}</a>{{end}}</nav></header>
+{{if .Admin}}
+<details class="panel box"><summary>{{ico "shield"}} {{T $l "تفویض دسترسی" "Delegated access"}}</summary>
+<p>{{T $l "برای دسترسی محدود، نقش حساب را عضو نگه دارید. نقش ناظر همهٔ انجمن‌ها را پوشش می‌دهد. فقط مدیر اصلی مدیر دیگری را منصوب می‌کند." "Keep scoped staff as members. Moderators cover all forums. Only the primary administrator appoints other administrators."}}</p>
+<form method="post" class="bk-gridform">{{template "csrf" .}}
+<label>{{T $l "شناسهٔ کاربر" "User ID"}}<input name="id" type="number" min="1" required></label>
+<label>{{T $l "مجوز" "Permission"}}<select name="permission"><option value="reports">{{T $l "رسیدگی به گزارش" "Reports"}}</option><option value="files">{{T $l "فایل‌ها" "Files"}}</option><option value="support">{{T $l "پشتیبانی" "Support"}}</option><option value="sanctions">{{T $l "محدودیت‌ها" "Restrictions"}}</option><option value="sessions">{{T $l "نشست‌ها و IP" "Sessions & IP"}}</option><option value="games">{{T $l "بازی‌ها" "Games"}}</option></select></label>
+<label>{{T $l "حوزهٔ گزارش‌ها" "Report scope"}}<select name="scope"><option value="0">{{T $l "همه" "All"}}</option>{{range .Cats}}<option value="{{.id}}">{{T $l .fa .en}}</option>{{end}}</select></label><button name="action" value="right" class="btn">{{T $l "افزودن" "Grant"}}</button></form>
+{{range .Rights}}<form method="post" class="inline">{{template "csrf" $}}<input type="hidden" name="permission" value="{{.permission}}"><input type="hidden" name="id" value="{{.uid}}"><input type="hidden" name="scope" value="{{.scope}}"><input type="hidden" name="remove" value="on"><b>{{.name}} · {{.permission}} · #{{.scope}}</b><button name="action" value="right" class="btn alt">{{T $l "لغو" "Revoke"}}</button></form>{{end}}</details>
+<details class="panel box"><summary>{{T $l "ثبت‌نام و بازتأیید اطلاعات" "Registration & reconfirmation"}}</summary>
+<a class="link" href="/admin?section=settings">{{T $l "ایجاد یا غیرفعال‌سازی فیلد" "Create or disable a field"}}</a>
+{{range .Fields}}<form method="post" class="bk-gridform">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><label>{{T $l .fa .en}}<select name="format">{{$f:=.format}}{{range list "text" "number" "url" "date" "email"}}<option {{if eq $f .}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label><input name="required" type="checkbox" {{if .required}}checked{{end}}> {{T $l "الزامی" "Required"}}</label><label><input name="public" type="checkbox" {{if .public}}checked{{end}}> {{T $l "نمایش عمومی" "Public"}}</label><label><input name="confirm" type="checkbox"> {{T $l "تأیید دوباره در ورود بعد" "Require fresh confirmation"}}</label><button class="btn" name="action" value="field">{{T $l "ذخیره" "Save"}}</button></form>{{end}}</details>
+<details class="panel box"><summary>{{T $l "تنظیمات اختصاصی تاپیک" "Per-topic settings"}}</summary>
+<form method="post" class="bk-gridform">{{template "csrf" .}}<label>{{T $l "شناسهٔ تاپیک" "Topic ID"}}<input type="number" min="1" name="id" required></label>
+<label><input type="checkbox" name="anonymous"> {{T $l "پیام ناشناس" "Anonymous notes"}}</label><label><input type="checkbox" name="voice"> {{T $l "صدا" "Voice"}}</label><label><input type="checkbox" name="video"> {{T $l "ویدیو" "Video"}}</label><button name="action" value="options" class="btn">{{T $l "جایگزینی تنظیمات" "Replace settings"}}</button></form>
+{{range .TopicsOpt}}<p>#{{.tid}} · {{.title}} {{if .anonymous}}◉{{end}} {{if .voice}}🎙{{end}} {{if .video}}🎥{{end}}</p>{{end}}</details>
+{{end}}
+{{if .ManageSanctions}}<details class="panel box"><summary>{{T $l "محدودیت‌ها، تعلیق و بازبینی پیش از انتشار" "Restrictions & premoderation"}}</summary>
+<form method="post" class="bk-gridform">{{template "csrf" .}}
+<label>{{T $l "نوع محدودیت" "Type"}}<select name="kind"><option value="mute">{{T $l "سکوت" "Mute"}}</option><option value="suspend">{{T $l "تعلیق حساب" "Suspend"}}</option><option value="review">{{T $l "صف بازبینی پیش از انتشار" "Require review"}}</option><option value="kick">{{T $l "منع مشارکت در تاپیک" "Topic exclusion"}}</option>{{if .Admin}}<option value="network">{{T $l "مسدود کردن آی‌پی" "IP restriction"}}</option>{{end}}</select></label>
+<label>{{T $l "شناسهٔ کاربر" "User ID"}}<input name="uid" type="number" min="1"></label><label>{{T $l "شناسهٔ تاپیک" "Topic ID"}}<input type="number" min="1" name="tid"></label>
+{{if .Admin}}<label>IP / CIDR<input name="cidr" dir="ltr"></label>{{end}}<label>{{T $l "مدت به ساعت، صفر برای دائمی" "Hours, zero for permanent"}}<input type="number" name="hours" min="0" max="87600" value="24" required></label>
+<label>{{T $l "دلیل" "Reason"}}<input name="reason" minlength="3" maxlength="800" required></label><button name="action" value="sanction" class="btn">{{T $l "اعمال محدودیت" "Apply restriction"}}</button></form>
+{{range .Sanctions}}<form method="post" class="inline">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><bdi>{{.subject}} · {{.kind}}</bdi><span>{{.reason}} {{if .expires}} · {{$l.Date .expires}}{{end}}</span><button class="btn alt" name="action" value="revoke">{{T $l "لغو" "Revoke"}}</button></form>{{end}}</details>{{end}}
+{{if .ManageSessions}}<details class="panel box"><summary>{{T $l "نشست‌های فعال و آی‌پی‌های مشترک" "Active sessions & shared IPs"}}</summary><p>{{T $l "اشتراک آی‌پی به‌تنهایی اثبات هویت مشترک نیست." "Multiple people can share one IP address."}}</p>
+{{range .Devices}}<form method="post" class="inline">{{template "csrf" $}}<input name="id" type="hidden" value="{{.id}}"><b>{{.name}} #{{.uid}}</b><bdi>{{.ip}} · ×{{.shared}}</bdi><small>{{.agent}} · {{$l.Date .seen}}</small><button class="btn alt" value="end-session" name="action">{{T $l "خاتمه" "End session"}}</button></form>{{end}}</details>{{end}}
+{{if .ManageFiles}}{{template "asset-desk" .}}{{end}}
+<h2>{{T $l "گزارش‌ها" "Reports"}} · {{len .Cases}}</h2>
+{{range .Cases}}<article class="panel box stack">
+<a class="link" href="/p/{{.pid}}">#{{.id}} · {{.title}}</a><b>{{.reason}}</b><p dir="auto">{{clip .body 420}}</p>
+{{range .notes}}<small>{{.}}</small>{{end}}
+<form method="post" class="bk-gridform">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><input type="hidden" name="revision" value="{{.revision}}">
+<label>{{T $l "ارجاع به" "Assign to"}}<select name="assignee"><option value="0">—</option>{{$a:=.assignee}}{{range .staff}}<option value="{{.id}}" {{if eq .id $a}}selected{{end}}>{{.name}}</option>{{end}}</select></label>
+<label>{{T $l "اولویت از ۱ تا ۳" "Priority 1–3"}}<input type="number" min="1" max="3" name="priority" value="{{.priority}}"></label>
+<label>{{T $l "وضعیت" "State"}}<select name="state"><option value="open">{{T $l "باز" "Open"}}</option><option value="closed" {{if .closed}}selected{{end}}>{{T $l "بسته" "Closed"}}</option></select></label>
+<label>{{T $l "یادداشت داخلی" "Internal note"}}<textarea required name="note" maxlength="1600"></textarea></label>
+<button class="btn" name="action" value="report">{{T $l "ثبت و ارجاع" "Save & assign"}}</button></form></article>{{else}}{{template "empty" .}}{{end}}</div>{{end}}

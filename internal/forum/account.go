@@ -16,7 +16,7 @@ func ValidAccount(n, e string) bool { return platform.ValidAccount(n, e) }
 func (r *request) session(uid int64) string {
 	tok := random()
 	r.exec("DELETE FROM sessions WHERE token=$1", digest(r.cookie("session")))
-	r.exec("INSERT INTO sessions(token,uid,expires,agent) VALUES($1,$2,now()+interval '30 days',$3)", digest(tok), uid, clip(r.UserAgent(), 160))
+	r.exec("INSERT INTO sessions(token,uid,expires,agent,ip) VALUES($1,$2,now()+interval '30 days',$3,nullif($4,'')::inet)", digest(tok), uid, clip(r.UserAgent(), 160), r.ip())
 	r.event(uid, "login")
 	return tok
 }
@@ -34,6 +34,7 @@ func authPage(r *request) {
 	if r.URL.Path == "/login" {
 		r.render("login", r.tr("ورود به بروکا", "Sign in"))
 	} else {
+		r.fields(0, true)
 		r.render("register", r.tr("عضویت در بروکا", "Join Broka"))
 	}
 }
@@ -54,6 +55,8 @@ func register(r *request) {
 	var tok string
 	r.tx(func() {
 		id := r.id("INSERT INTO users(name,email,pass) VALUES($1,$2,$3) RETURNING id", name, email, hashed)
+		r.uid = id
+		r.saveFields()
 		tok = r.session(id)
 	})
 	r.welcome(tok)
@@ -76,15 +79,9 @@ func login(r *request) {
 	r.welcome(tok)
 }
 func logout(r *request) {
-	both := r.flag("both")
-	ok := !both || r.federation().EndBoth(r.Context, r.cookie("session"))
 	r.exec("DELETE FROM sessions WHERE token=$1", digest(r.cookie("session")))
 	r.set("session", "", -1)
 	r.set("csrf", random(), 86400*30)
-	if !ok {
-		r.redirect("/login?logout=local")
-		return
-	}
 	r.redirect("/")
 }
 func language(r *request) {

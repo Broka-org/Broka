@@ -25,12 +25,7 @@ jobs:
         run: |
           set -euo pipefail
           export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
-          export BLOG_POSTGRES_PASSWORD="$(openssl rand -hex 32)"
           export MESSENGER_POSTGRES_PASSWORD="$(openssl rand -hex 32)"
           docker compose config --quiet
-          docker compose -f compose.blog.yaml config --quiet
           docker compose -f compose.messenger.yaml config --quiet
-          docker compose -f compose.yaml -f compose.ecosystem.yaml config --quiet
           docker compose -f compose.yaml -f compose.messenger-linked.yaml config --quiet
-          docker compose -f compose.yaml -f compose.ecosystem.yaml -f compose.messenger-linked.yaml config --quiet
-          docker compose -f compose.yaml -f compose.ecosystem.yaml -f compose.prebuilt.yaml config --quiet

@@ -1,5 +1,6 @@
 {{define "admin"}}{{$e:=.L}}
 <div class="stack">
+<a class="btn" href="/desk">{{T $e "مرکز رسیدگی و دسترسی‌ها" "Staff desk and permissions"}}</a>
 <div class="heading"><h1>{{.Title}}</h1><a href="/admin?section=reports" class="btn alt">{{ico "flag"}}{{T $e "صف نظارت" "Moderation queue"}}</a></div>
 <div class="dash-metrics">
 <span><b>{{N $e .Counts.members}}</b> {{T $e "عضو" "members"}}</span><span><b>{{N $e .Counts.topics}}</b> {{T $e "گفتگو" "topics"}}</span><span><b>{{N $e .Counts.posts}}</b> {{T $e "پست" "posts"}}</span><span><b>{{N $e .Counts.reports}}</b> {{T $e "گزارش باز" "open reports"}}</span>
@@ -45,12 +46,6 @@
  <label>{{T $e "محدودیت نوشتن" "Restrict writing"}}<select name="writers"><option value="0">{{T $e "بدون گروه" "No group"}}</option>{{range $.Teams}}<option value="{{.id}}" {{if eq .id $c.writers}}selected{{end}}>{{.name}}</option>{{end}}</select></label>
  <label class="inline"><input name="archived" type="checkbox" {{if .archived}}checked{{end}}>{{T $e "فقط خواندنی" "Archived"}}</label><button name="action" value="category" class="btn">{{T $e "ذخیره" "Save"}}</button></form>{{end}}
 {{else if eq .Section "plugins"}}
-<h2>{{T $e "اتصال‌ها و افزونه‌ها" "Integrations"}}</h2>
-{{range .Plugins}}<form class="panel box stack" action="/admin" method="post">{{template "csrf" $}}<input type="hidden" name="plugin" value="{{.name}}"><strong>{{.name}} · {{.kind}}</strong>
-<small>{{N $e .pending}} {{T $e "در صف" "queued"}} · {{N $e .failed}} {{T $e "خطا" "failed"}} · {{N $e .sent}} {{T $e "ارسال موفق" "sent"}}</small>
-<button name="action" class="btn" value="plugin">{{if .enabled}}{{T $e "غیرفعال کردن" "Disable"}}{{else}}{{T $e "فعال کردن" "Enable"}}{{end}}</button>
-{{if .failed}}<button name="action" class="btn alt" value="retry">{{T $e "ارسال مجدد" "Retry failed"}}</button>{{end}}</form>
-{{else}}<div class="panel box">{{T $e "برای نصب اتصال، فهرست افزونه‌ها را با متغیر BROKA_PLUGINS روی سرور تنظیم کنید." "Configure BROKA_PLUGINS on the server to install integrations."}}</div>{{end}}
 <h2>{{T $e "گزارش مهاجرت داده‌ها" "Import totals"}}</h2>
 {{range .Transfers}}<div class="panel box inline">{{.source}} · {{.kind}} · {{N $e .n}}</div>{{else}}{{template "empty" $}}{{end}}
 {{end}}

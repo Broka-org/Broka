@@ -32,18 +32,15 @@ import (
 
 type M = map[string]any
 type App struct {
-	packages                  library.Engine
-	MessengerOnly             bool
-	BlogURL, SyncKey          string
-	IdentityKey, BlogEndpoint string
-	MFAKey                    []byte
-	OIDC                      *Connector
-	publicSummary             summary
-	replies                   replyQueues
-	Mailer                    Mailer
-	DB                        *pgxpool.Pool
-	Base, BotToken            string
-	tpl                       *template.Template
+	packages       library.Engine
+	MessengerOnly  bool
+	MFAKey         []byte
+	publicSummary  summary
+	replies        replyQueues
+	Mailer         Mailer
+	DB             *pgxpool.Pool
+	Base, BotToken string
+	tpl            *template.Template
 }
 type request struct {
 	tpl             *template.Template
@@ -227,7 +224,6 @@ func (a *App) Handler() http.Handler {
 		b, _ := web.FS.ReadFile("static/sw.js")
 		w.Write(b)
 	})
-	mux.Handle("POST /sso/exchange", a.federation())
 	assets, _ := fs.Sub(web.FS, "static")
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(assets)))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -240,6 +236,9 @@ func (a *App) Handler() http.Handler {
 		fmt.Fprintln(w, "ok")
 	})
 	for pattern, h := range map[string]endpoint{
+		"GET /ref/{source}/{kind}/{id}": resolveRef, "GET /desk": desk, "POST /desk": desk, "GET /support": support, "POST /support": support, "GET /complete": complete, "POST /complete": complete,
+		"GET /social": timeline, "POST /social": share, "GET /asset/{id}": asset, "GET /files": files, "POST /files": files,
+
 		"GET /x/{addon}": extensionPage, "POST /x/{addon}": extensionPage,
 		"GET /x/{addon}/{path...}": extensionPage, "POST /x/{addon}/{path...}": extensionPage,
 		"GET /extension/{addon}/{file}": extensionFile, "GET /extension/{file}": extensionFile, "POST /extensions": extensions, "GET /extensions": extensions,
@@ -247,13 +246,11 @@ func (a *App) Handler() http.Handler {
 		"GET /{$}": feed, "GET /categories": categories, "GET /members": members, "GET /u/{id}": profile, "GET /new": compose, "GET /t/{id}": thread, "GET /image/{id}": picture,
 		"GET /recover": recoverPage, "POST /forgot": forgot, "POST /recover": resetPassword,
 		"GET /login": authPage, "GET /register": authPage, "POST /login": login, "POST /register": register, "POST /logout": logout,
-		"POST /sso/start": forumSSO, "GET /sso/authorize": forumSSO, "POST /sso/authorize": forumSSO, "GET /sso/callback": forumSSO,
-		"POST /sso/admin": forumSSOAdmin, "POST /sso/account": forumIdentityAccount,
 		"GET /display": display, "POST /display": display, "GET /account": account, "POST /account": updateProfile, "POST /password": password, "POST /language": language,
 		"POST /topics": create, "POST /t/{id}/reply": reply, "POST /t/{id}/action": topicAction, "POST /p/{id}": postAction, "GET /p/{id}/history": history,
 		"GET /notifications": notifications, "POST /read": read,
 		"GET /security": securityPage, "POST /security": securityAction, "GET /verify": verifyEmail, "POST /verify": verifyEmail,
-		"GET /challenge": challenge, "POST /challenge": challenge, "POST /connect": connect, "GET /connect/redirect": connectRedirect, "GET /connect/callback": callback,
+		"GET /challenge": challenge, "POST /challenge": challenge,
 		"POST /preferences": preferences, "POST /relation/{id}": relation, "POST /subscribe/{id}": watchCategory,
 		"GET /avatar/{id}": portrait, "GET /brand.png": logo, "GET /favicon.png": logo, "GET /media/{id}": media, "GET /admin/style": exportStyle, "GET /admin": admin, "POST /admin": manage,
 		"GET /sitemap.xml": sitemap, "GET /robots.txt": robots, "GET /legacy/{source}/{id}": legacy,
@@ -286,22 +283,11 @@ func (a *App) Handler() http.Handler {
 			}
 		}
 		destinations := "'self'"
-		// Chromium applies form-action to the 303 redirect from the sign-in form.
-		if path := q.URL.Path; path == "/login" || strings.HasPrefix(path, "/sso/") {
-			if origin := a.federation().Origin(); origin != "" {
-				destinations += " " + origin + "/sso/"
-			}
-		}
-		if a.OIDC != nil && (q.URL.Path == "/login" || q.URL.Path == "/security") {
-			if u, e := url.Parse(a.OIDC.oauth.Endpoint.AuthURL); e == nil && u.Scheme == "https" && !strings.ContainsAny(u.Host, "; '") {
-				destinations += " https://" + u.Host
-			}
-		}
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; "+library.Policy()+"style-src 'self'; script-src 'self'; img-src 'self' data: "+library.ImageOrigin()+"; object-src 'none'; base-uri 'none'; form-action "+destinations+"; frame-ancestors 'none'")
 		if strings.HasPrefix(a.Base, "https://") {
 			w.Header().Set("Strict-Transport-Security", "max-age=31536000")
 		}
-		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		w.Header().Set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -316,7 +302,7 @@ func (a *App) Handler() http.Handler {
 func (a *App) wrap(h endpoint) http.HandlerFunc {
 	return func(w http.ResponseWriter, q *http.Request) {
 		deadline := 12 * time.Second
-		if q.URL.Path == "/sound" || q.URL.Path == "/extensions" {
+		if q.URL.Path == "/sound" || q.URL.Path == "/files" || q.URL.Path == "/social" || q.URL.Path == "/extensions" {
 			deadline = 45 * time.Second
 		}
 		ctx, cancel := context.WithTimeout(q.Context(), deadline)
@@ -336,8 +322,8 @@ func (a *App) wrap(h endpoint) http.HandlerFunc {
 				r.set("csrf", r.csrf, 86400*30)
 			}
 			if tok := r.cookie("session"); tok != "" {
-				users := r.rows(`SELECT u.id,u.name,role,avatar,u.verified,u.display,u.sso_grant,u.sso_sub,u.sso_peer,u.sso_reverse,u.sso_sync,s.sso_from::text AS sso_from,s.sso_checked>now()-interval '45 seconds' AS fresh,coalesce(u.muted_until>now(),false) AS muted FROM users u JOIN sessions s ON s.uid=u.id WHERE s.token=$1 AND s.expires>now() AND NOT banned`, digest(tok))
-				if len(users) > 0 && a.federation().Validate(ctx, r.data["Config"].(M), users[0], tok) {
+				users := r.rows(`SELECT u.id,u.name,role,avatar,u.verified,u.display,coalesce(u.muted_until>now(),false) AS muted FROM users u JOIN sessions s ON s.uid=u.id WHERE s.token=$1 AND s.expires>now() AND s.sso_from IS NULL AND NOT banned`, digest(tok))
+				if len(users) > 0 {
 					u := users[0]
 					r.uid = u["id"].(int64)
 					r.level = 1
@@ -354,13 +340,16 @@ func (a *App) wrap(h endpoint) http.HandlerFunc {
 			if q.URL.Path == "/sound" && r.uid == 0 {
 				denied()
 			}
+			if (q.URL.Path == "/files" || q.URL.Path == "/social") && r.uid != 0 {
+				limit = 129 << 20
+			}
 			if q.URL.Path == "/sound" && r.uid != 0 {
 				limit = (int64(r.data["Config"].(M)["media_mb"].(int32)) + 1) << 20
 			}
 			q.Body = http.MaxBytesReader(w, q.Body, limit)
 			{
 				if strings.HasPrefix(q.Header.Get("Content-Type"), "multipart/form-data") {
-					if q.ParseMultipartForm(limit) != nil {
+					if q.ParseMultipartForm(min(limit, 2<<20)) != nil {
 						invalid()
 					}
 					defer q.MultipartForm.RemoveAll()
@@ -376,6 +365,9 @@ func (a *App) wrap(h endpoint) http.HandlerFunc {
 		r.tpl = r.library().Load(ctx, r.data)
 		r.localize()
 		r.loadScope()
+		if r.accessGate() {
+			return
+		}
 		h(r)
 	}
 }
@@ -415,7 +407,6 @@ func (r *request) recover() {
 }
 func (r *request) render(view, title string) {
 	d := r.data
-	r.identityInfo()
 	d["MessengerOnly"] = r.MessengerOnly
 
 	d["View"] = view
@@ -425,7 +416,6 @@ func (r *request) render(view, title string) {
 	d["UID"] = r.uid
 	d["Staff"] = r.level == 2
 	d["Admin"] = r.admin
-	d["Connect"] = r.OIDC != nil
 	d["EmailRecovery"] = r.Mailer != nil
 	d["CSRF"] = r.csrf
 	d["Path"] = r.URL.Path

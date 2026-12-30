@@ -2,7 +2,6 @@
 package main
 
 import (
-	"broka/internal/blog"
 	"broka/internal/catalog"
 	"broka/internal/forum"
 	"broka/internal/library"
@@ -41,9 +40,7 @@ func review() ([]catalog.Item, map[string][]byte) {
 	items, files, e := catalog.Build(*packs)
 	check(e)
 	f := forum.PackageTemplates()
-	b, e := blog.PackageTemplates()
-	check(e)
-	for _, p := range []library.Panel{{Templates: f}, {Templates: f, Standalone: true}, {Templates: b, Blog: true}} {
+	for _, p := range []library.Panel{{Templates: f}, {Templates: f, Standalone: true}} {
 		check(p.ValidatePackages(items, files))
 	}
 	return items, files
@@ -55,12 +52,12 @@ func publish() {
 	var payloads map[string][]byte
 	if *mode != "programs" {
 		x.Items, payloads = review()
-		for _, id := range []string{"forum-engine", "blog-engine"} {
+		for _, id := range []string{"forum-engine"} {
 			x.Items = append(x.Items, catalog.Item{ID: id, File: id + "-linux-amd64", Kind: "runtime", Name: "پردازشگر افزونه‌ها", English: "Extension runtime"})
 		}
 	}
 	if *mode != "packages" {
-		for _, a := range [][3]string{{"broka", "انجمن", "Forum"}, {"blog", "وبلاگ", "Blog"}, {"broka-setup", "بروکاور", "Brokaver"}, {"convert", "مبدل", "Converter"}} {
+		for _, a := range [][3]string{{"broka", "بروکا", "Broka"}, {"broka-setup", "بروکاور", "Brokaver"}, {"convert", "مبدل", "Converter"}} {
 			x.Items = append(x.Items, catalog.Item{ID: a[0], Name: a[1], English: a[2], Kind: "program", File: a[0] + "-linux-amd64"})
 		}
 	}

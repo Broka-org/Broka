@@ -10,7 +10,7 @@ A signed bundle can add an HTTP page, JSON endpoints, form actions, an optional 
 
 ## Build and install
 
-1. Place `package.json`, `server.lua` and any templates in `plugins/<id>/` in the package repository. Set the kind to `plugin`, choose `forum` and/or `blog` and list every file. Increment `Revision` on every change.
+1. Place `package.json`, `server.lua` and any templates in `plugins/<id>/` in the package repository. Set the kind to `plugin`, choose `forum` and optionally `messenger` and list every file. Increment `Revision` on every change.
 2. Run `go run ./cmd/broka-sign -mode check -packages ../broka-packages` in the host checkout. Review the implementation, rights, retention and dependencies before [offline signing](distribution.md).
 3. Publish a higher signed package catalog version. Refresh the extension list in Brokaver or the product's administration screen. Install the selected revision. A database epoch invalidates each host's in-memory snapshot on subsequent requests. Existing requests can finish on their old snapshot.
 4. Remove dependents before providers. Removal disables routes, assets, widgets and hooks. Stored plugin data survives removal for reinstalls. Clear sensitive data first. Account deletion cascades to per-user rows. Account exports include those rows even when the plugin is inactive.

@@ -2,5 +2,5 @@ package web
 
 import "embed"
 
-//go:embed templates/* blog/* static
+//go:embed templates/* static
 var FS embed.FS

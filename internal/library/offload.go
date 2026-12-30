@@ -37,23 +37,17 @@ func (p Panel) CloudImage(w http.ResponseWriter, r *http.Request, row M) int {
 
 // JPEG uploads remain available locally until the remote store accepts the PUT.
 // SKIP LOCKED coordinates workers across replicas. Retries reuse the same object key.
-func Offload(ctx context.Context, db *pgxpool.Pool, blog bool) {
+func Offload(ctx context.Context, db *pgxpool.Pool, _ bool) {
 	c := Storage()
 	if !c.Ready() {
 		return
 	}
 	tables := []string{"posts", "media", "retired_objects"}
-	if blog {
-		tables = []string{"blog_covers", "blog_retired_objects"}
-	}
 	for ctx.Err() == nil {
 		work := false
 		for _, table := range tables {
 			col := "picture"
-			if table == "blog_covers" {
-				col = "body"
-			}
-			purge := table == "retired_objects" || table == "blog_retired_objects"
+			purge := table == "retired_objects"
 			err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 				var key string
 				var body []byte

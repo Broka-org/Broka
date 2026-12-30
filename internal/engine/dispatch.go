@@ -47,9 +47,6 @@ type dispatch struct {
 func Attach(ctx context.Context, db *pgxpool.Pool, name, base string, core http.Handler) http.Handler {
 	u, _ := url.Parse(base)
 	d := &dispatch{ctx: ctx, db: db, name: name, base: base, table: "package_engine", core: core, prefix: u.Path}
-	if name == "blog" {
-		d.table = "blog_package_engine"
-	}
 	go func() {
 		ticker := time.NewTicker(4 * time.Second)
 		defer ticker.Stop()
@@ -91,7 +88,7 @@ func (d *dispatch) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 func (d *dispatch) resolve(ctx context.Context) (*process, error) {
 	var digest string
-	e := d.db.QueryRow(ctx, "SELECT digest FROM "+d.table).Scan(&digest)
+	e := d.db.QueryRow(ctx, "SELECT digest FROM "+d.table+" WHERE NOT sleeping").Scan(&digest)
 	if e != nil && !errors.Is(e, pgx.ErrNoRows) {
 		return nil, e
 	}
@@ -115,7 +112,7 @@ func (d *dispatch) resolve(ctx context.Context) (*process, error) {
 	if digest == "" {
 		if prev != nil {
 			var active bool
-			if err := d.db.QueryRow(ctx, "SELECT EXISTS(SELECT FROM "+d.table+")").Scan(&active); err != nil || active {
+			if err := d.db.QueryRow(ctx, "SELECT EXISTS(SELECT FROM "+d.table+" WHERE NOT sleeping)").Scan(&active); err != nil || active {
 				return nil, errors.New("stale epoch")
 			}
 			d.current = nil
@@ -193,27 +190,13 @@ func (d *dispatch) launch(digest string) (*process, error) {
 		k, _, _ := strings.Cut(pair, "=")
 		if k == "TZ" || k == "PATH" || k == "SSL_CERT_FILE" || k == "SSL_CERT_DIR" || strings.HasPrefix(k, "BROKA_") {
 			switch k {
-			case "BROKA_TRAINER_TOKEN", "BROKA_LAB_KEY", "BROKA_RELEASE_SEED", "BROKA_CF_TOKEN", "BROKA_BOOTSTRAP", "BROKA_PRESET", "BROKA_NAME", "BROKA_PASSWORD", "BROKA_EMAIL", "BROKA_TRUSTED_PROXIES", "BROKA_BLOG_DSN", "BROKA_BLOG_URL", "BROKA_ENGINE_FD":
+			case "BROKA_TRAINER_TOKEN", "BROKA_LAB_KEY", "BROKA_RELEASE_SEED", "BROKA_CF_TOKEN", "BROKA_BOOTSTRAP", "BROKA_PRESET", "BROKA_NAME", "BROKA_PASSWORD", "BROKA_EMAIL", "BROKA_TRUSTED_PROXIES", "BROKA_ENGINE_FD":
 				continue
 			}
 			cmd.Env = append(cmd.Env, pair)
 		}
 	}
-	if d.name == "forum" {
-		cmd.Env = append(cmd.Env, "DATABASE_URL="+os.Getenv("DATABASE_URL"), "BASE_URL="+d.base, "BROKA_BLOG_URL="+os.Getenv("BROKA_BLOG_URL"))
-		if os.Getenv("BROKA_BLOG_DSN") != "" {
-			cmd.Env = append(cmd.Env, "BROKA_BLOG_URL="+d.base+"/blog")
-		}
-	} else {
-		dsn := os.Getenv("BROKA_BLOG_DSN")
-		if dsn == "" {
-			dsn = os.Getenv("DATABASE_URL")
-		}
-		cmd.Env = append(cmd.Env, "BROKA_BLOG_DSN="+dsn, "BROKA_BLOG_URL="+d.base)
-		if os.Getenv("DATABASE_URL") != "" && strings.HasSuffix(d.base, "/blog") && os.Getenv("BROKA_FORUM_URL") == "" {
-			cmd.Env = append(cmd.Env, "BROKA_FORUM_URL="+strings.TrimSuffix(d.base, "/blog"))
-		}
-	}
+	cmd.Env = append(cmd.Env, "DATABASE_URL="+os.Getenv("DATABASE_URL"), "BASE_URL="+d.base)
 	cmd.Env = append(cmd.Env, "BROKA_ENGINE_FD=3")
 	if e = cmd.Start(); e != nil {
 		return nil, e

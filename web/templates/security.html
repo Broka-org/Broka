@@ -4,7 +4,6 @@
 {{define "verify"}}<form class="panel box stack auth" method="post">{{template "csrf" .}}<h1>{{.Title}}</h1><input type="hidden" name="token" id="email-token"><button class="btn">{{T .L "تأیید ایمیل حساب من" "Verify my account email"}}</button></form>{{end}}
 {{define "security"}}{{$e:=.L}}<div class="stack">
 <div class="heading"><h1>{{.Title}}</h1><a class="btn alt" href="/account">{{T $e "حساب کاربری" "My account"}}</a></div>
-{{template "identity-account" .}}
 {{if .Codes}}<div class="panel box solution stack"><h2>{{T $e "ورود دومرحله‌ای فعال شد" "Two-step verification enabled"}}</h2><p>{{T $e "هشت کد یک‌بارمصرف را در جایی امن نگه دارید. این کدها فقط همین یک بار نمایش داده می‌شوند." "Store these eight single-use backup codes securely. They are shown only once."}}</p><div class="cards" dir="ltr">{{range .Codes}}<code>{{.}}</code>{{end}}</div></div>{{end}}
 <div class="cards account">
 <section class="panel box stack"><h2>{{ico "shield"}} {{T $e "ورود دومرحله‌ای" "Two-step verification"}}</h2>
@@ -15,7 +14,7 @@
 {{else if .KeyReady}}<form class="stack" method="post" action="/security">{{template "csrf" .}}<p>{{T $e "برای ورود با کد یک‌بارمصرف، برنامهٔ رمزساز را به حساب خود وصل کنید." "Use an authenticator app for an extra sign-in step."}}</p>{{template "pwd" .}}<button class="btn" name="action" value="enroll">{{T $e "راه‌اندازی رمزساز" "Set up authenticator"}}</button></form>
 {{else}}<small>{{T $e "کلید رمزگذاری سرور تنظیم نشده است." "Server encryption key is not configured."}}</small>{{end}}
 {{if .EmailRecovery}}{{if .Security.verified}}<p class="teal">{{T $e "ایمیل تأیید شده است." "Email verified."}}</p>{{else}}<form method="post" action="/security">{{template "csrf" .}}<button class="btn alt" name="action" value="verify-email">{{T $e "ارسال پیوند تأیید ایمیل" "Send verification email"}}</button>{{if .Sent}}<p>{{T $e "ایمیل خود را بررسی کنید." "Check your inbox."}}</p>{{end}}</form>{{end}}{{end}}
-{{if .Connect}}<h2>OpenID Connect</h2><form class="stack" method="post" action="{{if .Security.connected}}/security{{else}}/connect{{end}}">{{template "csrf" .}}{{template "pwd" .}}<button class="btn alt" name="action" value="unlink">{{if .Security.connected}}{{T $e "قطع اتصال" "Unlink account"}}{{else}}{{T $e "اتصال حساب" "Link account"}}{{end}}</button></form>{{end}}</section>
+</section>
 <section class="panel box stack"><h2>{{T $e "نشست‌های فعال" "Active devices"}}</h2>{{template "ext-push-devices" .}}{{range .Sessions}}<div class="stack"><small dir="ltr">{{.agent}}</small><div class="inline"><small><time title="{{$e.Stamp .started}}">{{ago $e .started}}</time></small>
 {{if .current}}<b class="teal">{{T $e "همین دستگاه" "This device"}}</b>{{else}}<form action="/security" method="post">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><button name="action" value="revoke" class="link danger">{{T $e "خروج از دستگاه" "Sign out device"}}</button></form>{{end}}</div></div>{{end}}</section></div>
 {{range .Warnings}}<div class="panel box">{{T $e "اخطار" "Warning"}} · {{N $e .points}} · {{.reason}} · <time title="{{$e.Stamp .at}}">{{ago $e .at}}</time></div>{{end}}

@@ -89,7 +89,7 @@ func (r *request) dashboard(section string) {
 			top = max(top, row["posts"].(int64), row["joined"].(int64))
 		}
 		d["Peak"] = top
-		d["Ops"] = r.one("SELECT (SELECT count(*) FROM posts WHERE pending) AS pending,(SELECT count(*) FROM deliveries WHERE state='failed') AS failures,(SELECT count(*) FROM addons) AS addons,(SELECT count(*) FROM categories) AS forums")
+		d["Ops"] = r.one("SELECT (SELECT count(*) FROM posts WHERE pending) AS pending,0::bigint AS failures,(SELECT count(*) FROM addons) AS addons,(SELECT count(*) FROM categories) AS forums")
 		d["TLS"] = strings.HasPrefix(r.Base, "https://")
 		d["MFAReady"] = len(r.MFAKey) == 32
 	}
@@ -130,6 +130,11 @@ func privacy(r *request) {
 	r.data["Saved"] = r.URL.Query().Has("saved")
 	r.data["Privacy"] = r.one("SELECT private_profile,profile_members,directory,activity_visible,photo_members,allow_dm,contacts_only,allow_invite,quiet_reading FROM users WHERE id=$1", r.uid)
 	r.data["Blocked"] = r.rows("SELECT u.id,u.name FROM relations l JOIN users u ON u.id=l.other WHERE l.uid=$1 AND l.kind='ignore' ORDER BY u.name LIMIT 200", r.uid)
+	r.data["Restrictions"] = r.rows("SELECT u.id,u.name,r.kind FROM relations r JOIN users u ON u.id=r.other WHERE r.uid=$1 AND r.kind IN ('ignore','block') ORDER BY r.kind,lower(u.name) LIMIT 101 OFFSET $2", r.uid, (page(r)-1)*100)
+	pagination(r, len(r.data["Restrictions"].([]M)) > 100)
+	if len(r.data["Restrictions"].([]M)) > 100 {
+		r.data["Restrictions"] = r.data["Restrictions"].([]M)[:100]
+	}
 	r.render("privacy", r.tr("حریم خصوصی و داده‌ها", "Privacy & data"))
 }
 func iconsFor(html string, labels map[string]any) string {

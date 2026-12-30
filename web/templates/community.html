@@ -3,7 +3,7 @@
 {{define "ext-search-advanced"}}{{end}}
 {{define "ext-activity-activity"}}{{end}}
 {{define "prefs"}}{{$e:=.L}}<form class="panel box stack prefs" method="post" action="/preferences">{{template "csrf" .}}<h2>{{T $e "حریم خصوصی و مشارکت" "Privacy and participation"}}</h2>
-{{if .Fields}}<small>{{T $e "پاسخ‌های اختیاری زیر در پروفایل عمومی دیده می‌شوند." "These optional fields appear on your public profile."}}</small>{{range .Fields}}<label>{{T $e .fa .en}}<input dir="auto" name="field{{.id}}" maxlength="160" value="{{.value}}"></label>{{end}}{{end}}
+{{template "extra-fields" .}}
 <label>{{T $e "امضای پست" "Post signature"}}<input name="signature" value="{{.Account.signature}}" maxlength="240"></label>
 <label>{{T $e "وب‌سایت" "Website"}}<input dir="ltr" type="url" name="website" value="{{.Account.website}}" placeholder="https://"></label>
 {{if or .Account.weekly (and .EmailRecovery .Me.verified)}}<input type="hidden" name="weekly-form" value="on"><label class="inline" id="weekly"><input type="checkbox" name="weekly" {{if .Account.weekly}}checked{{end}}>{{T $e "هفته‌ای یک ایمیل با حداکثر پنج گفتگوی عمومی دریافت کنم" "Email me up to five public discussions weekly"}}</label>{{end}}
@@ -20,7 +20,7 @@
 {{end}}{{range .Fields}}<div class="inline"><b>{{T $e .fa .en}}</b><span dir="auto">{{.value}}</span></div>{{end}}{{with .Profile}}{{if .website}}<a class="link" href="{{.website}}" rel="nofollow ugc noreferrer" dir="ltr">{{.website}}</a>{{end}}
 {{if and $.UID (ne $.UID .id)}}<form method="post" class="inline" action="/relation/{{.id}}">{{template "csrf" $}}
 <button class="btn alt" name="kind" value="follow">{{if eq .relation "follow"}}{{T $e "لغو دنبال کردن" "Unfollow"}}{{else}}{{T $e "دنبال کردن" "Follow"}}{{end}}</button>
-<button class="link" name="kind" value="ignore">{{if eq .relation "ignore"}}{{T $e "خروج از نادیده‌گرفته‌ها" "Stop ignoring"}}{{else}}{{T $e "نادیده گرفتن" "Ignore"}}{{end}}</button></form>{{end}}
+{{if ne .role "admin"}}<button class="link" name="kind" value="ignore">{{if eq .relation "ignore"}}{{T $e "خروج از نادیده‌گرفته‌ها" "Stop ignoring"}}{{else}}{{T $e "نادیده گرفتن" "Ignore"}}{{end}}</button><button class="link danger" name="kind" value="block">{{if eq .relation "block"}}{{T $e "رفع مسدودیت" "Unblock"}}{{else}}{{T $e "مسدود کردن" "Block"}}{{end}}</button>{{end}}</form>{{end}}
 {{if and $.Staff (eq .role "member")}}<details><summary class="link danger">{{T $e "اخطار و محدودیت موقت" "Warn or restrict"}}</summary><form class="stack" method="post" action="/admin">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><label>{{T $e "دلیل" "Reason"}}<input required name="reason" minlength="3"></label>
 <label>{{T $e "امتیاز منفی اخطار" "Warning points"}}<input name="points" type="number" min="0" max="100" value="1"></label><label>{{T $e "روزهای منع ارسال" "Days muted"}}<input name="days" type="number" min="0" max="365" value="0"></label><button class="btn" name="action" value="warn">{{T $e "ثبت اخطار" "Issue warning"}}</button>{{if $.Admin}}<button formnovalidate class="link" name="action" value="unmute">{{T $e "رفع محدودیت" "Unmute"}}</button>{{end}}</form></details>{{end}}
 {{end}}{{end}}

@@ -3,7 +3,10 @@ package forum
 import (
 	"encoding/json"
 	"fmt"
+	"net/mail"
+	"strconv"
 	"strings"
+	"time"
 )
 
 type stylePack struct {
@@ -33,21 +36,43 @@ func (r *request) style() {
 	r.exec("UPDATE config SET accent=$1,density=$2,corners=$3", allowed(p.Accent, []string{"purple", "blue", "teal", "rose"}), allowed(p.Density, []string{"normal", "compact"}), allowed(p.Corners, []string{"round", "square"}))
 }
 func (r *request) fields(id int64, editing bool) {
-	r.data["Fields"] = r.rows(`SELECT f.id,f.fa,f.en,coalesce(v.value,'') AS value FROM attributes f LEFT JOIN attributes_public v ON v.field=f.id AND v.uid=$1 WHERE f.enabled AND ($2 OR v.value IS NOT NULL) ORDER BY f.id`, id, editing)
+	r.data["Fields"] = r.rows(`SELECT f.id,f.fa,f.en,f.format,f.required,f.public,coalesce(v.value,'') AS value FROM attributes f LEFT JOIN attributes_public v ON v.field=f.id AND v.uid=$1 WHERE f.enabled AND ($2 OR f.public AND v.value IS NOT NULL) ORDER BY f.id`, id, editing)
 }
 func (r *request) saveFields() {
-	for _, f := range r.rows("SELECT id FROM attributes WHERE enabled") {
+	for _, f := range r.rows("SELECT id,required,format,revision FROM attributes WHERE enabled") {
 		key := fmt.Sprintf("field%d", f["id"])
-		if !r.PostForm.Has(key) {
+		if !r.PostForm.Has(key) && f["required"] != true {
 			continue
 		}
 		val := r.val(key, 0, 160)
+		if f["required"] == true && val == "" {
+			invalid()
+		}
+		if val != "" {
+			switch f["format"] {
+			case "email":
+				a, e := mail.ParseAddress(val)
+				if e != nil || a.Address != val {
+					invalid()
+				}
+			case "date":
+				if _, e := time.Parse("2006-01-02", val); e != nil {
+					invalid()
+				}
+			case "url":
+				httpsLink(val)
+			case "number":
+				if _, e := strconv.ParseInt(val, 10, 64); e != nil {
+					invalid()
+				}
+			}
+		}
 		r.filterText(val)
 		if val == "" {
 			r.exec("DELETE FROM attributes_public WHERE uid=$1 AND field=$2", r.uid, f["id"])
 			continue
 		}
-		r.exec("INSERT INTO attributes_public(uid,field,value) VALUES($1,$2,$3) ON CONFLICT(uid,field) DO UPDATE SET value=excluded.value", r.uid, f["id"], val)
+		r.exec("INSERT INTO attributes_public(uid,field,value,revision) VALUES($1,$2,$3,$4) ON CONFLICT(uid,field) DO UPDATE SET value=excluded.value,revision=excluded.revision", r.uid, f["id"], val, f["revision"])
 	}
 }
 func (r *request) customize(action string, id int64) {

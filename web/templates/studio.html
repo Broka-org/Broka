@@ -7,8 +7,6 @@
 <div><b>{{N $l .links}}</b>{{T $l "مقالهٔ متصل" "Linked articles"}}</div>
 <div><b>{{N $l .messages}}</b>{{T $l "پیام چت" "Chat messages"}}</div>
 <div><b>{{N $l .failures}}</b>{{T $l "ارسال ناموفق" "Failed events"}}</div>{{end}}</div>
-<div class="pills">{{range list "SMTP" "OIDC" "TOTP" "Push" "Stripe" "Blog"}}<span class="pill {{if or (and (eq . "SMTP") $.EmailRecovery) (and (eq . "OIDC") $.Connect) (and (eq . "TOTP") $.FactorReady) (and (eq . "Push") $.PushReady) (and (eq . "Stripe") $.Payments) (and (eq . "Blog") $.SyncReady)}}teal{{end}}">{{.}} · {{if or (and (eq . "SMTP") $.EmailRecovery) (and (eq . "OIDC") $.Connect) (and (eq . "TOTP") $.FactorReady) (and (eq . "Push") $.PushReady) (and (eq . "Stripe") $.Payments) (and (eq . "Blog") $.SyncReady)}}{{T $l "پیکربندی شده" "Configured"}}{{else}}{{T $l "بدون تنظیمات" "Unset"}}{{end}}</span>{{end}}</div></div>
-{{template "identity-panel" .}}
 <form action="/admin" method="post" enctype="multipart/form-data" class="panel box stack">{{template "csrf" .}}
 <input type="hidden" name="action" value="logo">
 <label>{{T $l "نشان سایت، فایل مربعی PNG یا JPEG از ۳۲ تا ۵۱۲ پیکسل" "Site logo, square PNG or JPEG from 32 to 512 pixels"}}<input type="file" name="logo" accept="image/png,image/jpeg" required></label>
@@ -27,12 +25,7 @@
 <label class="inline"><input type="checkbox" name="hide_banner" {{if .hide_banner}}checked{{end}}>{{T $l "حذف بنر از صفحهٔ نخست" "Hide home banner"}}</label>{{end}}
 <button class="btn" name="action" value="branding">{{T $l "ذخیره" "Save"}}</button></form>
 <form method="post" action="/admin" class="panel box stack">{{template "csrf" .}}<h2>{{T $l "پیش‌فرض زبان و ظاهر" "Default language and appearance"}}</h2>{{template "options" (list .L .Defaults)}}<button class="btn" name="action" value="defaults">{{T $l "اعمال" "Apply"}}</button></form>
-{{if or .Features.messenger .Features.bridge}}<form method="post" action="/admin" class="panel box stack">{{template "csrf" .}}
-<h2>{{T $l "سرویس‌های متصل" "Connected services"}}</h2>
-{{template "ext-messenger-toggle" .}}
-{{template "ext-bridge-settings" .}}
-<button name="action" class="btn" value="services">{{T $l "ذخیره" "Save"}}</button></form>
-{{end}}{{template "ext-messenger-rooms" .}}
+{{template "ext-messenger-rooms" .}}
 {{end}}
 {{define "roomedit"}}{{$d:=index . 0}}{{$l:=$d.L}}{{$c:=index . 1}}
 <details class="panel box" {{if not $c}}id="new-room" {{if not $d.Channels}}open{{end}}{{end}}><summary>{{if $c}}{{T $l $c.fa $c.en}} · {{N $l $c.messages}}{{if $c.archived}} · {{T $l "بایگانی" "Archived"}}{{end}}{{else}}＋ {{T $l "اتاق تازه" "Create room"}}{{end}}</summary>

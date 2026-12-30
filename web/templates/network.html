@@ -1,0 +1,70 @@
+{{define "asset-desk"}}{{$l:=.L}}<details class="panel box"><summary>{{ico "paperclip"}} {{T $l "فایل‌ها و سهمیه‌ها" "Uploads & quotas"}}</summary>
+{{if .Admin}}<form method="post" class="bk-gridform">{{template "csrf" .}}
+<label>{{T $l "نوع قانون" "Scope"}}<select name="kind"><option value="all">{{T $l "همه" "Everyone"}}</option><option value="role">{{T $l "نقش" "Role"}}</option><option value="team">{{T $l "گروه" "Team"}}</option><option value="user">{{T $l "کاربر" "User"}}</option></select></label>
+<label>{{T $l "شناسه یا نام نقش" "ID or role name"}}<input name="subject" placeholder="member / mod / admin"></label>
+<label>{{T $l "هر فایل" "Per file"}} (MiB)<input type="number" min="0" max="128" name="mb" required></label>
+<label>{{T $l "سهمیهٔ حساب" "Account quota"}} (MiB)<input type="number" min="0" max="1048576" name="quota" required></label>
+<label>{{T $l "پسوندهای مجاز" "Allow extensions"}}<input dir="ltr" name="allow" placeholder="jpg, png, pdf"></label>
+<label>{{T $l "پسوندهای ممنوع" "Deny extensions"}}<input dir="ltr" name="deny" placeholder="exe, js, html"></label>
+<button name="action" value="rule" class="btn">{{T $l "ثبت قانون" "Set rule"}}</button></form>
+<p>{{T $l "همهٔ قانون‌های منطبق اعمال می‌شوند. صفر بارگذاری را می‌بندد. فهرست مجاز خالی یعنی همهٔ پسوندها." "All matching limits apply. Zero blocks uploads. An empty allow list permits all extensions."}}</p>
+{{range .Rules}}<form method="post" class="inline">{{template "csrf" $}}<input type="hidden" name="kind" value="{{.kind}}"><input type="hidden" name="subject" value="{{.subject}}"><bdi>{{.kind}} · {{.subject}} · {{.mb}} / {{.quota}} MiB +{{.allowlist}} −{{.denylist}}</bdi><button name="action" value="delete-rule" class="btn alt">{{T $l "حذف" "Delete"}}</button></form>{{end}}{{end}}
+{{range .Assets}}<form method="post" class="inline">{{template "csrf" $}}<input name="id" type="hidden" value="{{.id}}"><a href="/asset/{{.id}}">{{.filename}}</a><small>{{.name}} · {{.bytes}} B</small>
+{{if .hidden}}<button name="action" value="unhide" class="btn">{{T $l "نمایش" "Restore"}}</button>{{else}}<button name="action" value="hide" class="btn alt">{{T $l "پنهان" "Hide"}}</button>{{end}}
+<details><summary>{{T $l "حذف" "Erase"}}</summary><button name="action" value="erase" class="btn danger">{{T $l "حذف دائمی" "Delete permanently"}}</button></details></form>{{end}}</details>{{end}}
+{{define "files"}}{{$l:=.L}}<div class="stack bk-desk"><h1>{{.Title}}</h1>
+<form class="panel box stack" method="post" enctype="multipart/form-data">{{template "csrf" .}}
+{{range .Rules}}<small>{{.mb}} / {{.quota}} MiB · {{.allowlist}} · −{{.denylist}}</small>{{else}}<small>{{.Config.media_mb}} MiB</small>{{end}}
+<input type="file" name="asset" required><label>{{T $l "شناسهٔ نوشتهٔ خودتان برای پیوست، اختیاری" "Optional ID of your own post to attach to"}}<input type="number" min="1" name="pid"></label>
+<button class="btn">{{T $l "بارگذاری" "Upload"}}</button></form>
+{{range .Assets}}<form class="panel box inline" method="post">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><a href="/asset/{{.id}}">{{.filename}}</a><small>{{.bytes}} B {{if .hidden}} · {{T $l "پنهان" "Hidden"}}{{end}}</small><button name="delete" value="on" class="btn alt">{{T $l "حذف" "Delete"}}</button></form>{{end}}</div>{{end}}
+{{define "audience"}}{{$l:=index . 0}}{{$v:=index . 1}}
+<label>{{T $l "مخاطب" "Audience"}}<select name="audience"><option value="public">{{T $l "عمومی" "Public"}}</option><option value="followers" {{if eq $v.audience "followers"}}selected{{end}}>{{T $l "دنبال‌کنندگان" "Followers"}}</option><option value="private" {{if eq $v.audience "private"}}selected{{end}}>{{T $l "فقط من" "Only me"}}</option></select></label>
+<label>{{T $l "پنهان از شناسه‌ها" "Hide from user IDs"}}<input name="exclude" dir="ltr" value="{{$v.excluded}}" placeholder="12, 34"></label>
+<label><input name="comments" type="checkbox" {{if or (not $v.id) $v.comments}}checked{{end}}> {{T $l "دیدگاه‌ها باز باشد" "Allow comments"}}</label>
+<label><input name="archive" type="checkbox" {{if $v.archive}}checked{{end}}> {{T $l "آرشیو برای همین مخاطبان قابل مشاهده بماند" "Keep archive visible to this audience"}}</label>{{end}}
+{{define "social"}}{{$l:=.L}}<div class="stack">
+<header class="bk-top"><h1>{{.Title}}</h1><nav><a href="/social">{{T $l "کاوش" "Explore"}}</a><a href="/social?tab=stories">{{T $l "استوری‌ها" "Stories"}}</a>
+{{if .Me}}<a href="/social?tab=following">{{T $l "دنبال‌شده‌ها" "Following"}}</a><a href="/social?tab=archive">{{T $l "آرشیو من" "My archive"}}</a>
+{{if index .Packages "incognito"}}<a href="/anonymous">{{T $l "صندوق ناشناس" "Anonymous inbox"}}</a>{{end}}{{end}}</nav></header>
+{{if .RecentStories}}<nav class="bk-ribbon" aria-label="{{T $l "استوری‌ها" "Stories"}}">{{range .RecentStories}}<a href="/social?entry={{.id}}"><span>{{template "avatar" .}}</span><bdi>{{.name}}</bdi></a>{{end}}</nav>{{end}}
+{{template "wall" .}}
+{{if .Stream}}<h2>{{T $l "از گفتگوها" "From discussions"}}</h2>{{range .Stream}}<article class="panel box stack"><a href="/p/{{.id}}" class="link">{{.title}}</a><b>{{.name}}</b><p dir="auto">{{clip .body 320}}</p>
+{{if $.UID}}<form action="/social" method="post">{{template "csrf" $}}<input type="hidden" name="pid" value="{{.id}}">{{template "repost" $}}</form>{{end}}</article>{{end}}{{end}}</div>{{end}}
+{{define "repost"}}<input type="hidden" name="action" value="create"><input type="hidden" name="story" value="on"><input type="hidden" name="comments" value="on">
+<details><summary>{{T .L "اشتراک در استوری" "Share to story"}}</summary><select name="audience"><option value="followers">{{T .L "دنبال‌کنندگان" "Followers"}}</option><option value="public">{{T .L "عمومی" "Public"}}</option><option value="private">{{T .L "فقط من" "Only me"}}</option></select><input name="body" placeholder="{{T .L "توضیح اختیاری" "Optional caption"}}"><button class="btn">{{T .L "انتشار" "Publish"}}</button></details>{{end}}
+{{define "wall"}}{{$l:=.L}}<div class="stack bk-wall">
+{{if and .Profile (eq .OwnerID .UID)}}<form class="panel box inline" action="/social" method="post">{{template "csrf" .}}<label>{{T $l "چه کسی روی صفحه‌ام بنویسد؟" "Who can write here?"}}<select name="policy"><option value="everyone">{{T $l "اعضا" "Members"}}</option><option value="followers" {{if eq .WallPolicy "followers"}}selected{{end}}>{{T $l "دنبال‌کنندگان" "Followers"}}</option><option value="closed" {{if eq .WallPolicy "closed"}}selected{{end}}>{{T $l "فقط من" "Only me"}}</option></select></label><button name="action" value="policy" class="btn alt">{{T $l "ذخیره" "Save"}}</button></form>{{end}}
+{{if and .CanPost (ne .Tab "archive") (ne .Tab "entry")}}<form class="panel box stack" action="/social" method="post" enctype="multipart/form-data">{{template "csrf" .}}<input type="hidden" name="wall" value="{{.OwnerID}}">
+<label>{{T $l "تازه چه خبر؟" "What’s new?"}}<textarea name="body" rows="3" maxlength="10000"></textarea></label>
+<input type="file" name="asset">{{if eq .OwnerID .UID}}<div class="bk-gridform">{{template "audience" (list .L .)}}<label><input type="checkbox" name="story" {{if eq .Tab "stories"}}checked{{end}}> {{T $l "استوری ۲۴ ساعته" "24-hour story"}}</label></div>{{else}}<input type="hidden" name="audience" value="public"><input type="hidden" name="comments" value="on">{{end}}
+<button name="action" value="create" class="btn">{{T $l "انتشار" "Publish"}}</button></form>{{end}}
+{{range .Entries}}{{$post:=.}}<article class="panel box stack bk-entry {{if .story}}bk-story{{end}}" id="s{{.id}}">
+<header class="inline">{{template "avatar" .}}<a href="/u/{{.uid}}"><b>{{.name}}</b></a>{{if ne .uid .wall}} ↝ <a href="/u/{{.wall}}">{{.wall_name}}</a>{{end}}<a href="/social?entry={{.id}}"><small>{{$l.Date .created}} · #{{.id}}</small></a>{{if .story}}<b>{{if .expired}}{{T $l "آرشیو" "Archive"}}{{else}}{{T $l "استوری" "Story"}}{{end}}</b>{{end}}</header>
+<div class="prose" dir="auto">{{markdown .body}}</div>
+{{if .filename}}{{if eq .type "image"}}<img class="bk-media" loading="lazy" src="/asset/{{.asset}}" alt="{{.filename}}">{{else if eq .type "audio"}}<audio class="bk-media" src="/asset/{{.asset}}" controls preload="none"></audio>{{else if eq .type "video"}}<video class="bk-media" src="/asset/{{.asset}}" controls playsinline preload="metadata"></video>{{end}}<a class="link" href="/asset/{{.asset}}">{{.filename}}</a>{{end}}
+{{if .tid}}<a href="/t/{{.tid}}">{{T $l "تاپیک اصلی" "Original topic"}} ↗</a>{{end}}{{if .pid}}<a href="/p/{{.pid}}">{{T $l "نوشتهٔ اصلی" "Original reply"}} ↗</a>{{end}}{{if .shared}}<a href="/social?entry={{.shared}}">{{T $l "پست اصلی" "Original post"}} ↗</a>{{end}}
+<div class="inline"><b>♥ {{.hearts}}</b>{{if $.UID}}<form method="post" action="/social" class="inline">{{template "csrf" $}}<input name="id" type="hidden" value="{{.id}}"><input name="action" type="hidden" value="react">{{range list "♥" "👏" "💡" "😂" "✨"}}<button class="plain" aria-pressed="{{eq . $post.mine}}" name="emoji" value="{{.}}">{{.}}</button>{{end}}</form>
+{{if not .shared}}<form method="post" action="/social">{{template "csrf" $}}<input type="hidden" name="shared" value="{{.id}}">{{template "repost" $}}</form>{{end}}{{end}}</div>
+{{range .notes}}<div class="inline"><b>{{.name}}</b><span dir="auto">{{.body}}</span>{{if or $post.canRemove (eq $.UID .uid)}}<form method="post" action="/social">{{template "csrf" $}}<input name="id" type="hidden" value="{{$post.id}}"><input name="comment_id" type="hidden" value="{{.id}}"><button name="action" value="delete-comment" class="plain" aria-label="{{T $l "حذف" "Remove"}}">×</button></form>{{end}}</div>{{end}}
+{{if and .comments $.UID}}<form class="inline" method="post" action="/social">{{template "csrf" $}}<input name="id" type="hidden" value="{{.id}}"><textarea name="comment" rows="1" maxlength="3000" required placeholder="{{T $l "دیدگاه شما" "Your comment"}}"></textarea><button class="btn alt" name="action" value="comment">{{T $l "ارسال" "Send"}}</button></form>{{end}}
+{{if .canEdit}}<details><summary>{{T $l "ویرایش و حریم خصوصی" "Edit & privacy"}}</summary><form method="post" action="/social" class="stack">{{template "csrf" $}}<input name="id" type="hidden" value="{{.id}}"><textarea name="body">{{.body}}</textarea>{{template "audience" (list $l .)}}<button name="action" value="edit" class="btn">{{T $l "ذخیره" "Save"}}</button>{{if .expired}}<button name="action" value="renew" class="btn alt">{{T $l "بازنشر استوری" "Repost story"}}</button>{{end}}</form></details>{{end}}
+{{if .canRemove}}<form method="post" action="/social">{{template "csrf" $}}<input name="id" type="hidden" value="{{.id}}"><button class="link danger" name="action" value="delete">{{T $l "حذف نوشته" "Remove post"}}</button></form>{{end}}
+</article>{{end}}{{template "pagination" .}}</div>{{end}}
+
+{{define "topicExtras"}}{{$l:=.L}}<div class="stack bk-wall">
+{{range .Attachments}}
+{{if eq .kind "audio"}}<audio class="bk-media" preload="none" controls src="/asset/{{.id}}"></audio>
+{{else if eq .kind "video"}}<video class="bk-media" preload="none" playsinline controls src="/asset/{{.id}}"></video>{{end}}<a href="/asset/{{.id}}" class="panel box">{{ico "paperclip"}} #{{.pid}} · {{.filename}}</a>{{end}}
+{{if .Me}}<form method="post" action="/social" class="panel box">{{template "csrf" .}}<input type="hidden" name="tid" value="{{.Topic.id}}">{{template "repost" .}}</form>{{end}}
+{{if and .MyPost .CanWrite}}<form class="panel box stack" method="post" enctype="multipart/form-data" action="/files" data-voice="{{.TopicOptions.voice}}" data-video="{{.TopicOptions.video}}">{{template "csrf" .}}<label>{{T $l "پیوست به آخرین نوشتهٔ من" "Attach to my latest post"}} · #{{.MyPost}}<input type="file" name="asset" required></label><input type="hidden" name="pid" value="{{.MyPost}}"><button class="btn">{{T $l "ارسال فایل" "Upload"}}</button></form>{{end}}
+{{if .Anonymous}}<section class="panel box stack"><h2>{{T $l "پاسخ‌های ناشناس" "Anonymous replies"}}</h2>
+{{if .CanWrite}}<form class="stack" action="/anonymous" method="post">{{template "csrf" .}}<input type="hidden" name="id" value="{{.Topic.id}}">{{template "anon-form" .}}</form>{{end}}
+{{range .AnonNotes}}<p dir="auto">{{.body}}</p>{{if or .own $.Staff}}<form method="post" action="/anonymous">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><button name="action" value="delete">{{T $l "حذف" "Delete"}}</button></form>{{end}}{{end}}</section>{{end}}
+</div>{{end}}
+{{define "anon-form"}}<small>{{T .L "نام شما نمایش داده نمی‌شود. برای رسیدگی به سوءاستفاده، شناسهٔ حساب در سرور ذخیره می‌شود." "Your name is hidden from readers. Your account ID is retained on the server for abuse handling."}}</small>
+<textarea name="body" required maxlength="4000"></textarea><button name="action" value="send" class="btn">{{T .L "ارسال ناشناس" "Send anonymously"}}</button>{{end}}
+{{define "anonymous"}}{{$l:=.L}}<section class="panel box stack"><h1>{{.Title}}</h1>
+{{if .LinkToken}}<form method="post" class="stack">{{template "csrf" .}}{{template "anon-form" .}}</form>
+{{else}}<form method="post" class="stack">{{template "csrf" .}}{{if .Invite}}<input readonly value="{{.Invite}}" dir="ltr"><button class="btn alt" name="action" value="disable">{{T $l "لغو لینک" "Revoke link"}}</button>{{end}}<button name="action" value="generate" class="btn">{{T $l "ایجاد لینک جدید" "Generate new link"}}</button></form>
+{{range .AnonNotes}}<form method="post" class="stack">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><p dir="auto">{{.body}}</p><div class="inline"><button class="btn alt" name="action" value="block">{{T $l "مسدودسازی فرستنده" "Block sender"}}</button><button name="action" value="delete" class="btn alt">{{T $l "حذف" "Delete"}}</button></div></form>{{end}}{{end}}</section>{{end}}

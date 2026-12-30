@@ -10,3 +10,5 @@ The following components retain their own licenses.
 * Go's embedded zoneinfo uses the [IANA time zone database](https://www.iana.org/time-zones). Solar Hijri conversion uses the equinox break periods described in K. M. Borkowski, [The Persian calendar for 3000 years](https://www.astro.uni.torun.pl/~kb/Papers/EMP/PersianC-EMP.htm).
 
 PostgreSQL, MariaDB, Docker, optional providers, plugins and external products mentioned in the guides are separately distributed. Their marks belong to their respective owners.
+
+* The native game runtime uses [notnil/chess](docs/licenses/github.com_notnil_chess.txt) for chess rules. The optional science package includes its own KaTeX license.

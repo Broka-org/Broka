@@ -321,9 +321,6 @@ func (p Panel) Page(ctx context.Context, r *http.Request, d M, lang, csrf string
 		return 422
 	}
 	table := "package_state"
-	if p.Blog {
-		table = "blog_package_state"
-	}
 	predicate := "package=$1 AND uid=$2"
 	keys := []any{id, p.UID}
 	insert := "INSERT INTO " + table + "(package,uid) VALUES($1,$2) ON CONFLICT DO NOTHING"
@@ -457,9 +454,6 @@ func (p Panel) Widgets(ctx context.Context, view, lang string) []template.HTML {
 	}
 	sort.Strings(ids)
 	table := "package_site"
-	if p.Blog {
-		table = "blog_package_site"
-	}
 	states := map[string]map[string]string{}
 	rows, err := p.DB.Query(ctx, "SELECT package,data FROM "+table+" WHERE package=ANY($1::text[])", ids)
 	if err != nil {
