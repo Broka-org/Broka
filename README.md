@@ -8,13 +8,14 @@
 
 ## نصب گرافیکی
 
-بروکاور را از [انتشار رسمی](https://github.com/Broka-org/Broka/releases/latest) دریافت و اصالت فایل را بررسی کنید. به PostgreSQL خالی و حساب دارای مجوز ساخت طرحواره نیاز دارید. درگاه پیش‌فرض پنل محلی ۷۱۳۹ است. برای دسترسی از راه دور از تونل SSH استفاده کنید. کد مدیریت در ترمینال همان فرآیند نمایش داده می‌شود. حساب مدیر اصلی را در فرم نصب تعریف کنید.
+[بروکاور مستقل](https://raw.githubusercontent.com/Broka-org/Broka-Packages/signed/installer/brokaver-linux-amd64) را برای لینوکس x86-64 دریافت کنید. [نسخهٔ امضاشده و راهنمای آفلاین](https://github.com/Broka-org/Broka-Packages/tree/signed) هم در دسترس است. به PostgreSQL خالی و حساب دارای مجوز ساخت طرحواره نیاز دارید. درگاه پیش‌فرض پنل محلی ۷۱۳۹ است. برای دسترسی از راه دور از تونل SSH استفاده کنید. کد مدیریت در ترمینال همان فرآیند نمایش داده می‌شود. حساب مدیر اصلی را در فرم نصب تعریف کنید.
 
 </div>
 
 ```sh
-chmod 700 broka-setup-linux-amd64
-./broka-setup-linux-amd64 -root "$HOME/broka-data"
+printf '%s  %s\n' 'a791b01ea6b18944a082dcf86487d06912c9b097ce302091d63d454852138197' brokaver-linux-amd64 | sha256sum -c - &&
+chmod 700 brokaver-linux-amd64 &&
+./brokaver-linux-amd64 -root "$HOME/broka-data"
 ```
 
 <div dir="rtl">
@@ -30,7 +31,7 @@ chmod 700 broka-setup-linux-amd64
 ```bash
 umask 077
 if [ ! -e .env ]; then
-  printf 'BROKA_CATALOG=https://github.com/Broka-org/Broka/releases/latest/download\nPOSTGRES_PASSWORD=%s\nBASE_URL=http://localhost:3000\nBROKA_MFA_KEY=%s\n' \
+  printf 'BROKA_CATALOG=https://raw.githubusercontent.com/Broka-org/Broka-Packages/signed/linux-amd64\nPOSTGRES_PASSWORD=%s\nBASE_URL=http://localhost:3000\nBROKA_MFA_KEY=%s\n' \
     "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
 fi
 docker compose up -d --build

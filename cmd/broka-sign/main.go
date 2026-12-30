@@ -27,7 +27,7 @@ var dir = flag.String("dir", "release", "public release directory")
 var bin = flag.String("bin", "bin", "directory with linux amd64 executables")
 var packs = flag.String("packages", "packages", "directory of reviewed packages")
 var version = flag.Int64("version", 0, "monotonically increasing release number")
-var mode = flag.String("mode", "check", "check, keygen, programs, packages or publish")
+var mode = flag.String("mode", "check", "check, keygen, installer, programs, packages or publish")
 var seed = flag.String("seed", "", "offline signing seed file (outside release)")
 
 func check(e error) {
@@ -50,13 +50,15 @@ func publish() {
 	check(e)
 	x := catalog.Index{Version: *version}
 	var payloads map[string][]byte
-	if *mode != "programs" {
+	if *mode != "programs" && *mode != "installer" {
 		x.Items, payloads = review()
 		for _, id := range []string{"forum-engine"} {
 			x.Items = append(x.Items, catalog.Item{ID: id, File: id + "-linux-amd64", Kind: "runtime", Name: "پردازشگر افزونه‌ها", English: "Extension runtime"})
 		}
 	}
-	if *mode != "packages" {
+	if *mode == "installer" {
+		x.Items = append(x.Items, catalog.Item{ID: "brokaver", File: "brokaver-linux-amd64", Kind: "program", Name: "بروکاور مستقل", English: "Standalone Brokaver"})
+	} else if *mode != "packages" {
 		for _, a := range [][3]string{{"broka", "بروکا", "Broka"}, {"broka-setup", "بروکاور", "Brokaver"}, {"convert", "مبدل", "Converter"}} {
 			x.Items = append(x.Items, catalog.Item{ID: a[0], Name: a[1], English: a[2], Kind: "program", File: a[0] + "-linux-amd64"})
 		}
@@ -65,7 +67,11 @@ func publish() {
 	for n, i := range x.Items {
 		b := payloads[i.ID]
 		if i.Kind == "program" || i.Kind == "runtime" {
-			b = read(filepath.Join(*bin, i.ID))
+			binary := i.ID
+			if *mode == "installer" {
+				binary = "broka-setup"
+			}
+			b = read(filepath.Join(*bin, binary))
 		}
 		x.Items[n].Bytes = int64(len(b))
 		x.Items[n].SHA256 = fmt.Sprintf("%x", sha256.Sum256(b))
@@ -94,10 +100,10 @@ func main() {
 		check(f.Close())
 		fmt.Printf("%x\n", []byte(pub))
 		return
-	case "publish", "programs", "packages":
+	case "publish", "installer", "programs", "packages":
 		publish()
 		return
 	default:
-		log.Fatal("use -mode check, keygen, programs, packages or publish")
+		log.Fatal("use -mode check, keygen, installer, programs, packages or publish")
 	}
 }
