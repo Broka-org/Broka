@@ -29,7 +29,7 @@
 <div class="cards">{{range .Items}}<a class="panel box inline" href="/u/{{.id}}">{{template "avatar" .}}<div><h3>{{.name}}</h3><small>{{if not $.MessengerOnly}}{{N $e .score}} {{T $e "امتیاز" "points"}} · {{end}}{{template "role" (list .role $e)}}</small></div></a>{{else}}{{template "empty" .}}{{end}}</div>{{template "pagination" .}}
 {{else if eq .View "profile"}}
 <div class="panel box stack">{{with .Profile}}
-<div class="inline">{{template "avatar" .}}<strong>{{template "role" (list .role $e)}}</strong><small>{{T $e "عضو از" "Joined"}} {{$e.Date .joined}}</small></div>
+<div class="inline" data-bk-portrait="{{.id}}">{{template "avatar" .}}<strong>{{template "role" (list .role $e)}}</strong><small>{{T $e "عضو از" "Joined"}} {{$e.Date .joined}}</small></div>
 <p dir="auto">{{.bio}}</p>{{template "profileextra" $}}{{template "ext-player-profile-track" $}}
 {{if eq $.UID .id}}<a class="link" href="/account">{{T $e "ویرایش پروفایل" "Edit profile"}}</a>
 {{else if and $.MessengerReady .mailbox}}<a class="link" href="{{if $.UID}}/messages?to={{.id}}{{else}}/login{{end}}">{{ico "mail"}}{{T $e "ارسال پیام خصوصی" "Send a private message"}}</a>{{end}}

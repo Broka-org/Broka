@@ -29,7 +29,7 @@
 <div class="crumb"><a href="/">{{T $e "خانه انجمن" "Home"}}</a> / <a href="/?category={{$t.cid}}" class="{{$t.color}}">{{T $e $t.fa $t.en}}</a></div>
 <div class="stack topichead">
 <div class="inline"><span class="kind">{{template "kind" (list $t.kind $e)}}</span>{{if $t.prefix}}<span class="pill">{{$t.prefix}}</span>{{end}}{{if $t.featured}}<span class="yellow">★ {{T $e "برگزیده" "Featured"}}</span>{{end}}{{if $t.closes}}<small>{{T $e "مهلت پاسخ" "Closes"}} <bdi>{{$e.Stamp $t.closes}}</bdi></small>{{end}}</div>
-<h1 dir="auto">{{$t.title}}</h1>
+<h1 data-bk-thread="{{$t.id}}" dir="auto">{{$t.title}}</h1>
 <div class="inline"><button class="link" data-share>{{ico "send"}}{{T $e "اشتراک‌گذاری" "Share"}}</button>
 {{if eq $t.kind "question"}}<a class="link" href="{{if .ByRating}}/t/{{$t.id}}{{else}}/t/{{$t.id}}?sort=rating{{end}}">{{ico "trending-up"}}{{if .ByRating}}{{T $e "ترتیب زمانی" "Chronological"}}{{else}}{{T $e "پاسخ‌های برتر" "Top answers"}}{{end}}</a>{{end}}</div>
 <div class="inline"><small>{{N $e $t.views}} {{T $e "بازدید" "views"}} · {{N $e $t.replies}} {{T $e "پاسخ" "replies"}}</small>
@@ -46,7 +46,7 @@
 {{if .Solution}}<div class="panel box solution"><strong class="teal">{{ico "circle-check"}} {{T $e "پاسخ پذیرفته‌شده" "Accepted answer"}} · {{.Solution.name}}</strong><p dir="auto">{{clip .Solution.body 300}}</p></div>{{end}}
 {{template "ext-polls-form" .}}
 {{range .Posts}}{{$p:=.}}
-<article class="panel box post stack {{if eq $t.answer .id}}solution{{end}}" id="p{{.id}}">
+<article class="panel box post stack {{if eq $t.answer .id}}solution{{end}}" data-bk-user="{{.uid}}" data-site-type="{{.site_type}}" id="p{{.id}}">
 <div class="inline"><a href="/u/{{.uid}}">{{template "avatar" .}}</a><strong><a href="/u/{{.uid}}">{{.name}}</a></strong><small>{{template "role" (list .role $e)}}</small><small><bdi>{{$e.Stamp .created}}</bdi></small>
 {{if .edited}}<small>{{T $e "ویرایش شده" "Edited"}}</small>{{if or $.Staff (eq $.UID .uid)}}<a class="link" href="/p/{{.id}}/history">{{ico "history"}}</a>{{end}}{{end}}
 {{if eq $t.answer .id}}<span class="teal">{{ico "circle-check"}}</span>{{end}}</div>

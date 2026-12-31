@@ -26,3 +26,4 @@ main:has(.bk-wall)>.panel:has(.avatar){background-image:linear-gradient(112deg,#
 .bk-desk>details>summary{padding-block:.35rem}
 .bk-desk>details[open]{border-color:#806fee}
 .bk-desk>details:not([open]):hover{box-shadow:0 6px 26px #665acf14}
+.bk-award{--tone:#148264;border-radius:16px;padding:.42rem .9rem;border:1px solid color-mix(in srgb,var(--tone) 50%,transparent);background:color-mix(in srgb,var(--tone) 9%,transparent);max-width:100%;overflow-wrap:anywhere}.bk-award summary{cursor:pointer;font-weight:650}.bk-award summary span{font-size:1.28em;display:inline-block;transition:transform .25s}.bk-award:is(:hover,[open]) summary span{transform:rotate(-12deg) scale(1.2)}.bk-amber{--tone:#c38100}.bk-indigo{--tone:#7766ed}.bk-rose{--tone:#dc4c78}.bk-sky{--tone:#129bc1}@media(prefers-reduced-motion:reduce){.bk-award summary span{transition:none}}

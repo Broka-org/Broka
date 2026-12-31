@@ -158,7 +158,7 @@ func share(r *request) {
 			if body == "" && asset == 0 && tid == 0 && pid == 0 && shared == 0 {
 				invalid()
 			}
-			id = r.id(`INSERT INTO social(uid,wall,body,story,audience,except_ids,archive,comments,asset,tid,pid,shared) VALUES($1,$2,$3,$4,$5,$6,$7,$8,NULLIF($9::bigint,0),NULLIF($10::bigint,0),NULLIF($11::bigint,0),NULLIF($12::bigint,0)) RETURNING id`, r.uid, wall, body, story, audience, except, r.flag("archive"), r.flag("comments"), asset, tid, pid, shared)
+			id = r.id(`INSERT INTO social(uid,wall,body,story,audience,except_ids,archive,comments,asset,tid,pid,shared,site_type) VALUES($1,$2,$3,$4,$5,$6,$7,$8,NULLIF($9::bigint,0),NULLIF($10::bigint,0),NULLIF($11::bigint,0),NULLIF($12::bigint,0),$13) RETURNING id`, r.uid, wall, body, story, audience, except, r.flag("archive"), r.flag("comments"), asset, tid, pid, shared, r.flag("site_type"))
 		default:
 			s := r.one("SELECT s.* FROM social s WHERE s.id=$1 AND NOT removed AND (social_visible(s,$2,$3) OR (s.uid=$2 OR s.wall=$2 OR $4) AND $5='delete') FOR UPDATE", id, r.uid, r.scope, r.admin, action)
 			owner := s["uid"] == r.uid
@@ -204,7 +204,7 @@ func share(r *request) {
 				if !owner || s["story"] != true || s["created"].(time.Time).After(time.Now().Add(-24*time.Hour)) {
 					denied()
 				}
-				id = r.id("INSERT INTO social(uid,wall,body,story,audience,except_ids,comments,asset,tid,pid,shared) SELECT uid,wall,body,true,audience,except_ids,comments,asset,tid,pid,shared FROM social WHERE id=$1 RETURNING id", id)
+				id = r.id("INSERT INTO social(uid,wall,body,story,audience,except_ids,comments,asset,tid,pid,shared,site_type) SELECT uid,wall,body,true,audience,except_ids,comments,asset,tid,pid,shared,site_type FROM social WHERE id=$1 RETURNING id", id)
 			default:
 				invalid()
 			}

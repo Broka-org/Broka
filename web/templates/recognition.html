@@ -1,0 +1,46 @@
+{{define "ai-admin"}}{{$e:=.L}}{{$s:=.Service}}<div class="stack">
+<div class="heading"><h1>✦ Broka AI</h1><a class="btn alt" href="/admin?section=extensions">{{T $e "مدیریت افزونه‌ها" "Manage plugins"}}</a></div>
+{{if not .Unlocked}}<p class="panel box">{{T $e "ابتدا کلید رمزگذاری سرور را تنظیم کنید." "Configure the server encryption key first."}} BROKA_AI_MASTER</p>{{end}}
+{{if eq .Result "failed"}}<p class="panel box" role="alert">{{T $e "پاسخ معتبر دریافت نشد. نشانی، مدل، کلید و سهمیه را بررسی کنید." "No valid response. Check URL, model, key and quota."}}</p>{{else if eq .Result "ok"}}<p class="panel box">{{T $e "مدل متنی پاسخ داد." "Text model responded."}}</p>{{else if eq .Result "saved"}}<p role="status">{{T $e "تنظیمات ذخیره شد." "Settings saved."}}</p>{{end}}
+<section class="panel box stack"><div class="heading"><h2>{{T $e "اتصال به سرویس" "Provider connection"}}</h2><b class="pill">{{if $s.enabled}}{{T $e "فعال" "Enabled"}}{{else}}{{T $e "غیرفعال" "Off"}}{{end}}</b></div>
+<p>{{T $e "سرویس سازگار با OpenAI را انتخاب کنید. از افزونه‌ها، بستهٔ ابزارهای هوش مصنوعی یا ابزار دلخواه را نصب کنید. دادهٔ انتخابی کاربر به همین ارائه‌دهنده فرستاده می‌شود. سیاست نگهداری داده را بررسی کنید. بروکالب به این ارتباط دسترسی ندارد." "Use an OpenAI-compatible API. Install the AI suite or individual tools in Plugins. Member-approved data goes to this provider. Check its retention policy. Broka Lab has no access to this connection."}}</p>
+<form class="stack" method="post">{{template "csrf" .}}
+<label>API URL<input name="endpoint" type="url" required value="{{$s.endpoint}}" placeholder="https://…/v1" dir="ltr"></label>
+<label>{{T $e "کلید API · برای حفظ کلید فعلی خالی بگذارید" "API key · leave blank to keep the current key"}}<input name="token" autocomplete="new-password" type="password" dir="ltr" {{if not $s.endpoint}}required{{end}}></label>
+<div class="bk-gridform">
+<label>{{T $e "مدل متن" "Text model"}}<input name="model" dir="ltr" value="{{$s.model}}" required></label>
+<label>{{T $e "مدل بینایی" "Vision model"}}<input name="vision" dir="ltr" value="{{$s.vision}}"></label>
+<label>{{T $e "مدل گفتار به متن" "Transcription model"}}<input name="audio" dir="ltr" value="{{$s.audio}}"></label>
+<label>{{T $e "سقف روزانه سایت" "Calls per site per day"}}<input type="number" min="1" max="100000" required name="daily" value="{{$s.daily}}"></label>
+<label>{{T $e "سقف روزانه هر نفر" "Calls per member per day"}}<input type="number" min="1" max="10000" required name="personal" value="{{$s.personal}}"></label>
+</div><h3>{{T $e "مجوز استفاده از API" "Allowed API tools"}}</h3>
+<div class="bk-gridform">{{range .Services}}<label class="inline"><input name="{{.id}}" type="checkbox" {{if .allowed}}checked{{end}}>{{.label}} {{if not .installed}}<small>{{T $e "نصب نشده" "Not installed"}}</small>{{end}}</label>{{end}}</div>
+<button name="op" value="save" class="btn" {{if not .Unlocked}}disabled{{end}}>{{T $e "ذخیره و فعال‌سازی" "Save and enable"}}</button></form>
+{{if $s.endpoint}}<form method="post" class="inline">{{template "csrf" .}}{{if $s.enabled}}<button name="op" value="check" class="btn alt">{{T $e "آزمون اتصال · یک درخواست" "Check text connection · one call"}}</button><button name="op" value="pause" class="btn alt">{{T $e "توقف" "Pause"}}</button>{{end}}</form>
+<details><summary class="danger">{{T $e "حذف اتصال" "Remove connection"}}</summary><form method="post" class="inline">{{template "csrf" .}}<label><input name="confirm" required type="checkbox">{{T $e "کلید و اتصال پاک شود" "Erase key and connection"}}</label><button name="op" value="delete" class="btn alt">{{T $e "تأیید" "Confirm"}}</button></form></details>{{end}}</section>
+<section class="panel box stack"><h2>{{T $e "امروز · موفق از کل درخواست‌ها" "Today · successful / total"}}</h2>{{range .Meter}}<div class="inline"><b>{{.feature}}</b><span dir="ltr">{{.successes}} / {{.calls}}</span></div>{{else}}—{{end}}</section></div>{{end}}
+
+{{define "distinction"}}<details class="bk-award bk-{{.color}}"><summary><span>{{.symbol}}</span> {{.label}}</summary><p dir="auto">{{.detail}}</p></details>{{end}}
+{{define "recognition"}}{{$e:=.L}}{{$b:=.EditBadge}}
+<div class="stack"><div class="heading"><h1>{{.Title}}</h1><a href="/admin?section=teams" class="btn alt">{{T $e "گروه‌ها" "Groups"}}</a></div>
+<form id="badge-editor" method="post" class="panel box stack">{{template "csrf" .}}
+<h2>{{if $b}}{{T $e "ویرایش نشان" "Edit badge"}}{{else}}{{T $e "نشان تازه" "New badge"}}{{end}}</h2>
+<input type="hidden" name="id" value="{{$b.id}}">
+<div class="bk-gridform"><label>{{T $e "نام نشان" "Label"}}<input name="label" required maxlength="80" value="{{$b.label}}"></label>
+<label>{{T $e "نماد" "Symbol"}}<input name="symbol" required maxlength="8" value="{{$b.symbol}}"></label>
+<label>{{T $e "رنگ" "Colour"}}<select name="color">{{range list "jade" "amber" "indigo" "rose" "sky"}}<option {{if eq $b.color .}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label>{{T $e "اعطای خودکار به گروه" "Award automatically to group"}}<select name="team"><option value="">{{T $e "اعطای دستی" "Manual only"}}</option>{{range .Teams}}<option value="{{.id}}" {{if eq .id $b.team}}selected{{end}}>{{.name}}</option>{{end}}</select></label>
+<label>{{T $e "فقط اعضای این سال (اختیاری)" "Restrict to cohort (optional)"}}<input type="number" min="1000" max="2999" name="cohort" value="{{$b.cohort}}"></label></div>
+<small>{{T $e "برای درج سال هر عضو در نام نشان از {year} استفاده کنید. نشان‌های گروهی در پروفایل نمایش داده می‌شوند. برای گروه خصوصی از نام عمومی استفاده کنید." "Use {year} to insert a member’s cohort. Group badges are visible on profiles. Choose public labels for private groups."}}</small>
+<label>{{T $e "توضیح" "Description"}}<input name="detail" maxlength="280" value="{{$b.detail}}"></label>
+<button name="op" class="btn" value="badge">{{T $e "ذخیره نشان" "Save badge"}}</button></form>
+{{range .Badges}}<section class="panel box stack">
+<div class="inline">{{template "distinction" .}} {{.name}} {{.cohort}} <a href="?edit={{.id}}" class="link">{{T $e "ویرایش" "Edit"}}</a>
+<form method="post" class="inline">{{template "csrf" $}}<input type="hidden" name="id" value="{{.id}}"><button class="link" name="op" value="toggle">{{if .enabled}}{{T $e "غیرفعال کن" "Disable"}}{{else}}{{T $e "فعال کن" "Enable"}}{{end}}</button><label><input type="checkbox" name="confirm">{{T $e "تأیید حذف" "Confirm removal"}}</label><button class="link danger" name="op" value="remove">{{T $e "حذف" "Delete"}}</button></form></div>
+{{if not .team}}<form class="inline" method="post">{{template "csrf" $}}<input name="id" type="hidden" value="{{.id}}"><label>{{T $e "نام کاربری" "Username"}}<input name="member" required></label><label>{{T $e "روز · صفر دائمی" "Days · 0 forever"}}<input name="days" type="number" value="0" min="0" max="36500" required></label><button class="btn alt" name="op" value="grant">{{T $e "اعطا" "Award"}}</button></form>{{end}}</section>{{end}}
+{{range .Grants}}<form class="inline" method="post">{{template "csrf" $}}<input type="hidden" name="id" value="{{.badge}}"><input type="hidden" name="uid" value="{{.uid}}"><b>{{.name}}</b> · {{.label}}{{if .expires}} · {{$e.Date .expires}}{{end}}<button name="op" value="revoke" class="link">{{T $e "لغو" "Revoke"}}</button></form>{{end}}
+{{template "pagination" .}}<section class="panel box stack"><h2>{{T $e "امتیاز واکنش‌ها" "Reaction weights"}}</h2>
+<p>{{T $e "برای بی‌اثر بودن صفر بگذارید. تغییر روی واکنش‌های گذشته هم اعمال می‌شود. اعتبار فقط بر اساس محتوای قابل مشاهده است." "Use zero for neutral. Changes apply retroactively. Reputation counts visible content only."}}</p>
+<div class="bk-gridform">{{range .Rewards}}<form method="post" class="panel box stack">{{template "csrf" $}}<input name="code" type="hidden" value="{{.code}}"><input name="kind" type="hidden" value="{{.kind}}">
+<label>{{.symbol}} {{T $e .fa .en}}<input type="number" dir="ltr" name="points" required min="-1000" max="1000" value="{{.points}}"></label><button class="btn alt" name="op" value="points">{{T $e "ذخیره" "Save"}}</button></form>{{end}}</div></section></div>{{end}}
+{{define "ai-studio"}}<section id="ai-studio" class="stack" data-primary="{{.Primary}}" data-admin="{{.Admin}}"><h1>✦ Broka AI</h1>{{template "csrf" .}}<noscript>{{T .L "برای ابزارهای تعاملی جاوااسکریپت را فعال کنید." "Enable JavaScript for interactive tools."}}</noscript></section>{{end}}

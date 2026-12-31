@@ -4,7 +4,7 @@
 
 بروکا با Go و PostgreSQL ساخته شده است. اعضا می‌توانند گفتگو کنند، روی پروفایل خود بنویسند، استوری به اشتراک بگذارند و افراد و گفتگوها را دنبال کنند. کنترل مخاطب، میز مدیریت و پشتیبانی در هسته فراهم شده است. بازی‌ها، تماس، ضبط رسانه، فرمول، پیام ناشناس و جلوه‌های مناسبتی را جداگانه نصب کنید.
 
-[راهنمای نسخهٔ ۱۷](docs/release-17.md) · [نصب و ارتقا](docs/distribution.md) · [مهاجرت داده‌ها](docs/migration.md) · [امنیت](SECURITY.md)
+[هوش مصنوعی و نشان‌ها در بروکا ۱۸](docs/release-18.md) · [راهنمای نسخهٔ ۱۷](docs/release-17.md) · [نصب و ارتقا](docs/distribution.md) · [مهاجرت داده‌ها](docs/migration.md) · [امنیت](SECURITY.md)
 
 ## نصب گرافیکی
 
@@ -13,7 +13,7 @@
 </div>
 
 ```sh
-printf '%s  %s\n' 'a791b01ea6b18944a082dcf86487d06912c9b097ce302091d63d454852138197' brokaver-linux-amd64 | sha256sum -c - &&
+printf '%s  %s\n' '0b426f638944f34afbfd4d00ee6c4528e2c7e5dfcffe4197c6b81f71a568ed2f' brokaver-linux-amd64 | sha256sum -c - &&
 chmod 700 brokaver-linux-amd64 &&
 ./brokaver-linux-amd64 -root "$HOME/broka-data"
 ```

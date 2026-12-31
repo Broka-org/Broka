@@ -1,5 +1,7 @@
 {{define "admin"}}{{$e:=.L}}
 <div class="stack">
+{{if .Primary}}<a class="btn" href="/admin/ai">✦ Broka AI</a>{{end}}
+{{if .Admin}}<a class="btn alt" href="/admin/recognition">{{T .L "نشان‌ها و امتیازها" "Badges and points"}}</a>{{end}}
 <a class="btn" href="/desk">{{T $e "مرکز رسیدگی و دسترسی‌ها" "Staff desk and permissions"}}</a>
 <div class="heading"><h1>{{.Title}}</h1><a href="/admin?section=reports" class="btn alt">{{ico "flag"}}{{T $e "صف نظارت" "Moderation queue"}}</a></div>
 <div class="dash-metrics">

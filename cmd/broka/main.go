@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"broka/internal/bridge"
+	"broka/internal/brokaai"
 	"broka/internal/forum"
 	"broka/internal/platform"
 	"broka/internal/store"
@@ -91,6 +92,9 @@ func run() error {
 				return e
 			}
 			if e = forum.SetupPackages(ctx, tx, uid); e != nil {
+				return e
+			}
+			if e = brokaai.Bootstrap(ctx, tx); e != nil {
 				return e
 			}
 			return tx.Commit(ctx)

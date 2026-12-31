@@ -15,7 +15,7 @@
 <script defer src="/static/app.js?v=5"></script>
 {{if .Schema}}<script type="application/ld+json">{{.Schema}}</script>{{end}}
 {{template "extension-head" .}}<link rel="stylesheet" href="/static/broka.css"><script defer src="/static/broka.js"></script></head>
-<body data-messenger="{{.MessengerOnly}}" data-corners="{{.Config.corners}}" data-density="{{.L.Density}}" data-unread="{{.Unread}}" data-accent="{{.L.Accent}}">
+<body data-bk-id="{{.UID}}" data-messenger="{{.MessengerOnly}}" data-corners="{{.Config.corners}}" data-density="{{.L.Density}}" data-unread="{{.Unread}}" data-accent="{{.L.Accent}}">
 <span id="ui-text" hidden data-text-hide='{{T .L "این محتوا پنهان شود؟" "Hide this content?"}}' data-text-draft='{{T .L "پیش‌نویس روی این دستگاه ذخیره شد" "Draft saved on this device"}}' data-text-preview='{{T .L "پیش‌نمایش در دسترس نیست" "Preview unavailable"}}' data-text-copied='{{T .L "پیوند کپی شد" "Copied"}}' data-text-link='{{T .L "پیوند" "Link"}}' data-text-notify='{{T .L "مجوز اعلان را بررسی کنید" "Check notifications permission"}}' data-text-close='{{T .L "بستن" "Close"}}' data-text-prev='{{T .L "قبلی" "Previous"}}' data-text-next='{{T .L "بعدی" "Next"}}' data-text-enlarge='{{T .L "بزرگ‌نمایی تصویر " "Enlarge image "}}'></span>
 {{$e:=.L}}
 <header><div class="wrap headerbar">
@@ -63,6 +63,7 @@
 <a href="/?filter=watching" class="{{if eq .Filter "watching"}}active{{end}}">{{ico "bell"}}{{T $e "دنبال‌شده‌ها" "Watching"}}</a>
 {{if .MessengerReady}}{{template "ext-messenger-nav" .}}{{end}}
 <a href="/social">{{ico "globe"}}{{T $e "فید و کاوش" "Social feed"}}</a>{{if .Me}}<a href="/support">{{ico "messages-square"}}{{T $e "پشتیبانی" "Support"}}</a><a href="/files">{{ico "paperclip"}}{{T $e "فایل‌ها" "Files"}}</a>{{end}}{{if .Desk}}<a href="/desk">{{ico "shield"}}{{T $e "مرکز مدیریت" "Staff desk"}}</a>{{end}}
+{{if and .UID (index .Packages "ai-studio")}}<a href="/ai">✦ {{T .L "استودیوی بروکا" "Broka AI"}}</a>{{end}}
 {{if .Staff}}<a href="/admin" class="{{if eq .View "admin"}}active{{end}}">{{ico "shield"}}{{T $e "مدیریت" "Administration"}}</a>{{end}}{{end}}
 </nav>
 {{if .Cats}}<details open class="side-section"><summary>{{T $e "انجمن‌ها" "Forums"}}{{ico "chevron-down"}}</summary>
@@ -87,6 +88,9 @@
 {{else if eq .View "challenge"}}{{template "challenge" .}}
 {{else if eq .View "verify"}}{{template "verify" .}}
 {{else if eq .View "thread"}}{{template "thread" .}}{{template "topicExtras" .}}
+{{else if eq .View "ai-admin"}}{{template "ai-admin" .}}
+{{else if eq .View "recognition"}}{{template "recognition" .}}
+{{else if eq .View "ai-studio"}}{{template "ai-studio" .}}
 {{else if eq .View "admin"}}{{template "admin" .}}
 {{else if eq .View "compose"}}{{template "compose" .}}
 {{else}}{{template "pages" .}}{{end}}

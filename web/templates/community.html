@@ -17,7 +17,9 @@
 {{if .Achievements.topics}}<span class="pill">{{ico "trophy"}} {{T $e "آغازگر گفتگو" "Conversation starter"}}</span>{{end}}
 {{if .Achievements.solutions}}<span class="pill teal">{{ico "circle-check"}} {{N $e .Achievements.solutions}} {{T $e "راه‌حل" "solutions"}}</span>{{end}}
 {{if ge .Achievements.posts 50}}<span class="pill">{{T $e "عضو فعال" "Active contributor"}}</span>{{end}}</div>
-{{end}}{{range .Fields}}<div class="inline"><b>{{T $e .fa .en}}</b><span dir="auto">{{.value}}</span></div>{{end}}{{with .Profile}}{{if .website}}<a class="link" href="{{.website}}" rel="nofollow ugc noreferrer" dir="ltr">{{.website}}</a>{{end}}
+{{end}}{{if .Profile}}<div data-ai-profile="{{.Profile.id}}" class="stack"></div>
+{{if or .Profile.activity_visible (eq .UID .Profile.id)}}<div class="inline bk-honours"><strong>{{T $e "اعتبار" "Reputation"}} · {{.Reputation}}</strong>
+{{range .Earned}}{{template "distinction" .}}{{end}}</div>{{end}}{{end}}{{range .Fields}}<div class="inline"><b>{{T $e .fa .en}}</b><span dir="auto">{{.value}}</span></div>{{end}}{{with .Profile}}{{if .website}}<a class="link" href="{{.website}}" rel="nofollow ugc noreferrer" dir="ltr">{{.website}}</a>{{end}}
 {{if and $.UID (ne $.UID .id)}}<form method="post" class="inline" action="/relation/{{.id}}">{{template "csrf" $}}
 <button class="btn alt" name="kind" value="follow">{{if eq .relation "follow"}}{{T $e "لغو دنبال کردن" "Unfollow"}}{{else}}{{T $e "دنبال کردن" "Follow"}}{{end}}</button>
 {{if ne .role "admin"}}<button class="link" name="kind" value="ignore">{{if eq .relation "ignore"}}{{T $e "خروج از نادیده‌گرفته‌ها" "Stop ignoring"}}{{else}}{{T $e "نادیده گرفتن" "Ignore"}}{{end}}</button><button class="link danger" name="kind" value="block">{{if eq .relation "block"}}{{T $e "رفع مسدودیت" "Unblock"}}{{else}}{{T $e "مسدود کردن" "Block"}}{{end}}</button>{{end}}</form>{{end}}
