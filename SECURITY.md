@@ -40,3 +40,9 @@ Build with the documented Go toolchain and compare SHA-256 against a trusted rel
 ## Native extension trust
 
 The [dispatch layer](internal/engine/dispatch.go) verifies a signed catalog and executable digest before launching a per-product process. The [installer](internal/library/packages.go) stores the signed receipt and binary in the package transaction. A native engine is trusted with product credentials, network access, and incoming requests. Review the [engine sources](https://github.com/Broka-org/Broka-Plugins/tree/main/backend), reproduce the build and protect the offline signing key. The Lua quota and API restrictions do not apply to a native process. Keep the signing key offline. GitHub only receives the signed catalog, checksums and assets.
+
+## Independent database merges
+
+Import only trusted, administrator-controlled snapshots. The archive key authenticates the manifest and must arrive over a separate trusted channel. Confidentiality and integrity depend on keeping that key private. Confirm the original digest independently. Never share an archive, its key, an MFA key or extracted COPY files in a public issue.
+
+Use the [merge checklist](docs/release-20.md). A preview runs a real transaction and rolls back. Lock writers, verify a restorable full backup and rehearse on a disposable copy. A source database controls its content, password hashes and MFA enrollment. A merge creates separate accounts, strips imported staff privileges, expires operational authority by leaving sessions and grants in the archive, and resets AI consent. Application authorization uses destination IDs. Original numeric IDs are retained for signed message validation and vault access. A release signature authenticates the software only. Independently verify snapshot provenance.

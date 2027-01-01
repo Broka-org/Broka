@@ -12,3 +12,4 @@ The following components retain their own licenses.
 PostgreSQL, MariaDB, Docker, optional providers, plugins and external products mentioned in the guides are separately distributed. Their marks belong to their respective owners.
 
 * The native game runtime uses [notnil/chess](docs/licenses/github.com_notnil_chess.txt) for chess rules. The optional science package includes its own KaTeX license.
+* The converter uses [age v1.2.1](https://github.com/FiloSottile/age/tree/v1.2.1) under its [included license](docs/licenses/filippo.io_age.txt).

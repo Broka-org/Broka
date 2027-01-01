@@ -4,7 +4,7 @@
 
 بروکا با Go و PostgreSQL ساخته شده است. اعضا می‌توانند گفتگو کنند، روی پروفایل خود بنویسند، استوری به اشتراک بگذارند و افراد و گفتگوها را دنبال کنند. کنترل مخاطب، میز مدیریت و پشتیبانی در هسته فراهم شده است. پیام‌های رمزگذاری‌شده، بازی‌ها، تماس، ضبط رسانه، فرمول، پیام ناشناس و جلوه‌های مناسبتی را جداگانه نصب کنید.
 
-[راه‌اندازی بروکا ۱۹](docs/release-19.md) · [هوش مصنوعی و نشان‌ها در بروکا ۱۸](docs/release-18.md) · [راهنمای نسخهٔ ۱۷](docs/release-17.md) · [نصب و ارتقا](docs/distribution.md) · [مهاجرت داده‌ها](docs/migration.md) · [امنیت](SECURITY.md)
+[ادغام مستقل و نتایج بار نسخهٔ ۲۰](docs/release-20.md) · [راه‌اندازی بروکا ۱۹](docs/release-19.md) · [هوش مصنوعی و نشان‌ها در بروکا ۱۸](docs/release-18.md) · [راهنمای نسخهٔ ۱۷](docs/release-17.md) · [نصب و ارتقا](docs/distribution.md) · [مهاجرت داده‌ها](docs/migration.md) · [امنیت](SECURITY.md)
 
 ## نصب گرافیکی
 
@@ -13,7 +13,7 @@
 </div>
 
 ```sh
-printf '%s  %s\n' 'd6cf4eae6680a13ec82f23db4db718c93a38b0cf36ed081482edf9ab3ce9a4e9' brokaver-linux-amd64 | sha256sum -c - &&
+printf '%s  %s\n' 'b10a33282f32a9944b8dd0ca5619bd13af1dcdbe31e6e677d880ab053d251dea' brokaver-linux-amd64 | sha256sum -c - &&
 chmod 700 brokaver-linux-amd64 &&
 ./brokaver-linux-amd64 -root "$HOME/broka-data"
 ```
@@ -70,4 +70,4 @@ unset BROKA_EMAIL BROKA_NAME BROKA_PASSWORD
 
 Use Go 1.26 and PostgreSQL. Run `make check build`, configure `DATABASE_URL`, `BASE_URL` and `LISTEN`, then run `bin/broka migrate`. To provision a fresh local installation, supply `BROKA_NAME`, `BROKA_EMAIL` and `BROKA_PASSWORD` only to `bin/broka admin`. Configure an independent 32-byte random `BROKA_MFA_KEY` in hexadecimal. Run `bin/broka serve` behind HTTPS. Run the optional worker with its own process supervisor.
 
-The [Brokaver](https://github.com/Broka-org/Brokaver) installer verifies releases from [Broka](https://github.com/Broka-org/Broka/releases) and [Broka Packages](https://github.com/Broka-org/Broka-Packages/releases). Broka 19 supports 55 optional plugins and eight themes. Encrypted private messages, groups and live rooms share the site account, session, administration and PostgreSQL store. Install the conversations plugin during setup or later. No second host or separate sign-in is required. Read the [upgrade guide](docs/release-19.md) and [security boundaries](SECURITY.md) before deployment.
+The [Brokaver](https://github.com/Broka-org/Brokaver) installer verifies releases from [Broka](https://github.com/Broka-org/Broka/releases) and [Broka Packages](https://github.com/Broka-org/Broka-Packages/releases). Broka 20 supports 55 optional plugins and eight themes. Encrypted private messages, groups and live rooms share the site account, session, administration and PostgreSQL store. Install the conversations plugin during setup or later. No second host or separate sign-in is required. Read the [merge and upgrade guide](docs/release-20.md) and [security boundaries](SECURITY.md) before deployment.

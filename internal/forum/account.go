@@ -158,7 +158,7 @@ func read(r *request) {
 	r.back()
 }
 func portrait(r *request) {
-	p := r.one("SELECT picture FROM portraits v JOIN users u ON u.id=v.uid WHERE v.id=$1 AND u.listed AND NOT u.banned AND (u.id=$2 OR (NOT u.private_profile AND (NOT u.photo_members OR $2>0) AND (NOT u.profile_members OR $2>0) AND NOT EXISTS(SELECT FROM relations WHERE kind='ignore' AND ((uid=u.id AND other=$2) OR (uid=$2 AND other=u.id)))))", r.pathID(), r.uid)
+	p := r.one("SELECT picture FROM portraits v JOIN users u ON u.id=v.uid WHERE v.id=$1 AND u.listed AND NOT u.banned AND (u.id=$2 OR (NOT u.private_profile AND (NOT u.photo_members OR $2>0) AND (NOT u.profile_members OR $2>0) AND NOT EXISTS(SELECT FROM relations WHERE kind IN ('ignore','block') AND ((uid=u.id AND other=$2) OR (uid=$2 AND other=u.id)))))", r.pathID(), r.uid)
 	r.w.Header().Set("Content-Type", "image/jpeg")
 	r.w.Write(p["picture"].([]byte))
 }
