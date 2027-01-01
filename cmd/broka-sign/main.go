@@ -40,9 +40,7 @@ func review() ([]catalog.Item, map[string][]byte) {
 	items, files, e := catalog.Build(*packs)
 	check(e)
 	f := forum.PackageTemplates()
-	for _, p := range []library.Panel{{Templates: f}, {Templates: f, Standalone: true}} {
-		check(p.ValidatePackages(items, files))
-	}
+	check((library.Panel{Templates: f}).ValidatePackages(items, files))
 	return items, files
 }
 func publish() {

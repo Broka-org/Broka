@@ -190,7 +190,7 @@ func (d *dispatch) launch(digest string) (*process, error) {
 		k, _, _ := strings.Cut(pair, "=")
 		if k == "TZ" || k == "PATH" || k == "SSL_CERT_FILE" || k == "SSL_CERT_DIR" || strings.HasPrefix(k, "BROKA_") {
 			switch k {
-			case "BROKA_AI_INSTALL", "BROKA_AI_TOKEN", "BROKA_AI_SETUP", "BROKA_TRAINER_TOKEN", "BROKA_LAB_KEY", "BROKA_RELEASE_SEED", "BROKA_CF_TOKEN", "BROKA_BOOTSTRAP", "BROKA_PRESET", "BROKA_NAME", "BROKA_PASSWORD", "BROKA_EMAIL", "BROKA_TRUSTED_PROXIES", "BROKA_ENGINE_FD":
+			case "BROKA_MESSAGES_INSTALL", "BROKA_AI_INSTALL", "BROKA_AI_TOKEN", "BROKA_AI_SETUP", "BROKA_TRAINER_TOKEN", "BROKA_LAB_KEY", "BROKA_RELEASE_SEED", "BROKA_CF_TOKEN", "BROKA_BOOTSTRAP", "BROKA_PRESET", "BROKA_NAME", "BROKA_PASSWORD", "BROKA_EMAIL", "BROKA_TRUSTED_PROXIES", "BROKA_ENGINE_FD":
 				continue
 			}
 			cmd.Env = append(cmd.Env, pair)

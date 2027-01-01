@@ -220,7 +220,7 @@ func (p Panel) Gate(id, op string, fields map[string]string) int {
 	v := p.programs()[id]
 	if v.program == nil {
 		return 0
-	} // v12 legacy bundles and native Messenger.
+	} // legacy v12 bundles.
 	return call(v.program, p.input(op, ""), fields)
 }
 func call(prog *program, in, fields map[string]string) int {
@@ -433,9 +433,6 @@ func JSONResult(w http.ResponseWriter, d M) bool {
 // Widgets are opt-in, read-only views. The program sees its own site state,
 // never a staff page, private conversation or another package's view model.
 func (p Panel) Widgets(ctx context.Context, view, lang string) []template.HTML {
-	if p.Standalone {
-		return nil
-	}
 	switch view {
 	case "home", "feed", "article", "thread":
 	default:

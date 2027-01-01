@@ -18,7 +18,7 @@
 {{range .Recent}}<div class="packrow"><span>{{.name}} · <bdi>{{.action}}</bdi></span><small>{{$e.Stamp .at}}</small></div>{{else}}<small>{{T $e "هنوز رویداد مدیریتی ثبت نشده است." "No administrative events recorded."}}</small>{{end}}
 <a class="link" href="/admin?section=logs">{{T $e "همهٔ رویدادها" "All events"}}</a></section>
 <section class="panel box stack"><h2>{{T $e "وضعیت سرویس" "Service status"}}</h2>
-{{range $x:=(list (list "HTTPS" .TLS) (list "MFA" .MFAReady) (list "SMTP" .EmailRecovery) (list "Broka Messenger" .Config.chat_enabled))}}<div class="packrow"><bdi>{{index $x 0}}</bdi>{{if index $x 1}}<b class="good">{{T $e "پیکربندی شده" "Configured"}}</b>{{else}}<small>{{T $e "غیرفعال" "Off"}}</small>{{end}}</div>{{end}}</section></div>{{end}}
+{{range $x:=(list (list "HTTPS" .TLS) (list "MFA" .MFAReady) (list "SMTP" .EmailRecovery) (list (T $e "پیام‌های رمزگذاری‌شده" "Encrypted conversations") .Messaging))}}<div class="packrow"><bdi>{{index $x 0}}</bdi>{{if index $x 1}}<b class="good">{{T $e "پیکربندی شده" "Configured"}}</b>{{else}}<small>{{T $e "غیرفعال" "Off"}}</small>{{end}}</div>{{end}}</section></div>{{end}}
 {{define "interface"}}{{$e:=.L}}<form class="panel box stack" action="/extensions" method="post">{{template "csrf" .}}
 <h2>{{T $e "واژه‌نامهٔ اختصاصی و آیکون‌ها" "Site labels & icons"}}</h2>
 {{if .Saved}}<strong class="good" role="status">{{T $e "ذخیره شد" "Saved"}}</strong>{{end}}

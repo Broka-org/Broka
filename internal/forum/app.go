@@ -33,7 +33,6 @@ import (
 type M = map[string]any
 type App struct {
 	packages       library.Engine
-	MessengerOnly  bool
 	MFAKey         []byte
 	publicSummary  summary
 	replies        replyQueues
@@ -409,7 +408,6 @@ func (r *request) recover() {
 }
 func (r *request) render(view, title string) {
 	d := r.data
-	d["MessengerOnly"] = r.MessengerOnly
 
 	d["View"] = view
 	d["Widgets"] = r.library().Widgets(r.Context, view, r.loc.Code)

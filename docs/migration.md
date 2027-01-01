@@ -35,8 +35,8 @@ bin/convert -source community01 < old-xf.jsonl
 bin/convert -source community01 -apply < old-xf.jsonl
 
 # The same operations using Compose
-docker compose exec -T forum /convert -source community01 < old-xf.jsonl
-docker compose exec -T forum /convert -source community01 -apply < old-xf.jsonl
+docker compose exec -T broka /convert -source community01 < old-xf.jsonl
+docker compose exec -T broka /convert -source community01 -apply < old-xf.jsonl
 ```
 
 <div dir="rtl">

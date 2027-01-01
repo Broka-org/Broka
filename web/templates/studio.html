@@ -1,5 +1,5 @@
 {{define "studio"}}{{$l:=.L}}
-<div class="panel box stack"><div class="heading"><h2>{{T $l "مرکز کنترل بروکا فروم" "Broka Forum controls"}}</h2><small dir="ltr">{{$l.Stamp .Now}}</small></div>
+<div class="panel box stack"><div class="heading"><h2>{{T $l "مرکز کنترل بروکا" "Broka controls"}}</h2><small dir="ltr">{{$l.Stamp .Now}}</small></div>
 <div class="pulse-grid">{{with .Services}}
 <div><b>{{N $l .sessions}}</b>{{T $l "نشست فعال" "Active sessions"}}</div>
 <div><b>{{N $l .pending}}</b>{{T $l "منتظر تأیید" "Awaiting approval"}}</div>

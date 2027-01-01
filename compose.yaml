@@ -14,7 +14,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-  forum:
+  broka:
     build: .
     image: broka:local
     restart: unless-stopped
@@ -50,7 +50,6 @@ services:
       BROKA_CDN_ORIGIN: ${BROKA_CDN_ORIGIN:-}
       BROKA_CDN_KEY: ${BROKA_CDN_KEY:-}
       BROKA_LAB_SYNC_KEY: ${BROKA_LAB_SYNC_KEY:-}
-      BROKA_MESSENGER_URL: ${BROKA_MESSENGER_URL:-}
       BROKA_LAB_URL: ${BROKA_LAB_URL:-}
       BROKA_TRUSTED_PROXIES: ${BROKA_TRUSTED_PROXIES:-}
       BROKA_MFA_KEY: ${BROKA_MFA_KEY:-}

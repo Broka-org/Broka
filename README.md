@@ -2,9 +2,9 @@
 
 # بروکا · جامعه، گفتگو و نشر شخصی
 
-بروکا با Go و PostgreSQL ساخته شده است. اعضا می‌توانند گفتگو کنند، روی پروفایل خود بنویسند، استوری به اشتراک بگذارند و افراد و گفتگوها را دنبال کنند. کنترل مخاطب، میز مدیریت و پشتیبانی در هسته فراهم شده است. بازی‌ها، تماس، ضبط رسانه، فرمول، پیام ناشناس و جلوه‌های مناسبتی را جداگانه نصب کنید.
+بروکا با Go و PostgreSQL ساخته شده است. اعضا می‌توانند گفتگو کنند، روی پروفایل خود بنویسند، استوری به اشتراک بگذارند و افراد و گفتگوها را دنبال کنند. کنترل مخاطب، میز مدیریت و پشتیبانی در هسته فراهم شده است. پیام‌های رمزگذاری‌شده، بازی‌ها، تماس، ضبط رسانه، فرمول، پیام ناشناس و جلوه‌های مناسبتی را جداگانه نصب کنید.
 
-[هوش مصنوعی و نشان‌ها در بروکا ۱۸](docs/release-18.md) · [راهنمای نسخهٔ ۱۷](docs/release-17.md) · [نصب و ارتقا](docs/distribution.md) · [مهاجرت داده‌ها](docs/migration.md) · [امنیت](SECURITY.md)
+[راه‌اندازی بروکا ۱۹](docs/release-19.md) · [هوش مصنوعی و نشان‌ها در بروکا ۱۸](docs/release-18.md) · [راهنمای نسخهٔ ۱۷](docs/release-17.md) · [نصب و ارتقا](docs/distribution.md) · [مهاجرت داده‌ها](docs/migration.md) · [امنیت](SECURITY.md)
 
 ## نصب گرافیکی
 
@@ -13,7 +13,7 @@
 </div>
 
 ```sh
-printf '%s  %s\n' 'cf4528b1c0f74f8d3701bdb6067d7f75d76840f9bd00a017eea173b2e5557161' brokaver-linux-amd64 | sha256sum -c - &&
+printf '%s  %s\n' 'd6cf4eae6680a13ec82f23db4db718c93a38b0cf36ed081482edf9ab3ce9a4e9' brokaver-linux-amd64 | sha256sum -c - &&
 chmod 700 brokaver-linux-amd64 &&
 ./brokaver-linux-amd64 -root "$HOME/broka-data"
 ```
@@ -50,7 +50,7 @@ read -r -p 'Admin email > ' BROKA_EMAIL
 read -r -p 'Admin name > ' BROKA_NAME
 read -r -s -p 'Admin password > ' BROKA_PASSWORD
 export BROKA_EMAIL BROKA_NAME BROKA_PASSWORD
-docker compose exec -T -e BROKA_EMAIL -e BROKA_NAME -e BROKA_PASSWORD forum /broka admin
+docker compose exec -T -e BROKA_EMAIL -e BROKA_NAME -e BROKA_PASSWORD broka /broka admin
 unset BROKA_EMAIL BROKA_NAME BROKA_PASSWORD
 ```
 
@@ -60,7 +60,7 @@ unset BROKA_EMAIL BROKA_NAME BROKA_PASSWORD
 ## مستندات
 
 - [اجزا و مخزن‌ها](docs/architecture.md) و [عملیات و پشتیبان‌گیری](docs/operations.md)
-- [پیام‌رسان](docs/messenger.md) و [رسانه و ذخیره‌سازی](docs/media-storage.md)
+- [پیام خصوصی، گروه و چت زنده](docs/release-19.md) و [رسانه و ذخیره‌سازی](docs/media-storage.md)
 - [رابط‌های محلی و ایمیل](docs/integrations.md) و [اجرای افزونه‌ها](docs/runtime.md)
 - [راهنمای آزمایشگاه](docs/lab.md)، [منابع](docs/credits.md) و [مجوزها](THIRD_PARTY_NOTICES.md)
 
@@ -70,4 +70,4 @@ unset BROKA_EMAIL BROKA_NAME BROKA_PASSWORD
 
 Use Go 1.26 and PostgreSQL. Run `make check build`, configure `DATABASE_URL`, `BASE_URL` and `LISTEN`, then run `bin/broka migrate`. To provision a fresh local installation, supply `BROKA_NAME`, `BROKA_EMAIL` and `BROKA_PASSWORD` only to `bin/broka admin`. Configure an independent 32-byte random `BROKA_MFA_KEY` in hexadecimal. Run `bin/broka serve` behind HTTPS. Run the optional worker with its own process supervisor.
 
-The [Brokaver](https://github.com/Broka-org/Brokaver) installer verifies releases from [Broka](https://github.com/Broka-org/Broka/releases) and [Broka Packages](https://github.com/Broka-org/Broka-Packages/releases). Version 16 ships 44 optional plugins, eight themes and one native engine. The [Messenger client](https://github.com/Broka-org/Broka-Messenger-Client) is public. Messenger infrastructure and the research service are maintained separately. Read [deployment and security boundaries](SECURITY.md) before publishing.
+The [Brokaver](https://github.com/Broka-org/Brokaver) installer verifies releases from [Broka](https://github.com/Broka-org/Broka/releases) and [Broka Packages](https://github.com/Broka-org/Broka-Packages/releases). Broka 19 supports 55 optional plugins and eight themes. Encrypted private messages, groups and live rooms share the site account, session, administration and PostgreSQL store. Install the conversations plugin during setup or later. No second host or separate sign-in is required. Read the [upgrade guide](docs/release-19.md) and [security boundaries](SECURITY.md) before deployment.

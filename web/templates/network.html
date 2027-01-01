@@ -26,7 +26,7 @@
 {{define "social"}}{{$l:=.L}}<div class="stack">
 <header class="bk-top"><h1>{{.Title}}</h1><nav><a href="/social">{{T $l "کاوش" "Explore"}}</a><a href="/social?tab=stories">{{T $l "استوری‌ها" "Stories"}}</a>
 {{if .Me}}<a href="/social?tab=following">{{T $l "دنبال‌شده‌ها" "Following"}}</a><a href="/social?tab=archive">{{T $l "آرشیو من" "My archive"}}</a>
-{{if index .Packages "incognito"}}<a href="/anonymous">{{T $l "صندوق ناشناس" "Anonymous inbox"}}</a>{{end}}{{end}}</nav></header>
+{{if index .Features "incognito"}}<a href="/anonymous">{{T $l "صندوق ناشناس" "Anonymous inbox"}}</a>{{end}}{{end}}</nav></header>
 {{if .RecentStories}}<nav class="bk-ribbon" aria-label="{{T $l "استوری‌ها" "Stories"}}">{{range .RecentStories}}<a href="/social?entry={{.id}}"><span>{{template "avatar" .}}</span><bdi>{{.name}}</bdi></a>{{end}}</nav>{{end}}
 {{template "wall" .}}
 {{if .Stream}}<h2>{{T $l "از گفتگوها" "From discussions"}}</h2>{{range .Stream}}<article class="panel box stack"><a href="/p/{{.id}}" class="link">{{.title}}</a><b>{{.name}}</b><p dir="auto">{{clip .body 320}}</p>

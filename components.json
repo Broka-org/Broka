@@ -1,5 +1,7 @@
 {
-  "Broka-Forum": "0049abe0785490c3357672a0bd82926ae893bb4b",
-  "Brokaver": "0d9975f5f4dfd8e042c5cdd8a123d012af8d637b",
-  "Broka-Messenger-Client": "95c9338b521842ee5faa559cb843a417891acee7"
+  "core": "https://github.com/Broka-org/Broka",
+  "installer": "https://github.com/Broka-org/Brokaver",
+  "plugins": "https://github.com/Broka-org/Broka-Plugins",
+  "styles": "https://github.com/Broka-org/Broka-Styles",
+  "distribution": "https://github.com/Broka-org/Broka-Packages"
 }
